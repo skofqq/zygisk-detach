@@ -1189,6 +1189,8 @@ class MainActivity : ComponentActivity() {
         PresetStore.init(this)
         SubscriptionStore.init(this)
         Updater.cleanUp(this)
+        val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        UpdatePrompt.init(this, version)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
@@ -1222,6 +1224,20 @@ class MainActivity : ComponentActivity() {
                             onListImported = { listImports++ },
                         )
                     }
+                }
+                // the update window, from the launch check or from settings
+                LaunchedEffect(Unit) { UpdatePrompt.checkAtLaunch(version) }
+                val offered = Updater.offered
+                if (UpdatePrompt.visible && (offered != null || UpdatePrompt.completed != null)) {
+                    UpdateDialog(
+                        state = Updater.state,
+                        offered = offered,
+                        completed = UpdatePrompt.completed,
+                        currentVersion = version,
+                        onInstall = { Updater.downloadAndInstall(this@MainActivity) },
+                        onLater = UpdatePrompt::later,
+                        onClose = UpdatePrompt::close,
+                    )
                 }
             }
         }

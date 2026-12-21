@@ -73,7 +73,10 @@ object Updater {
                 if (isNewerVersion(release.version, currentVersion)) UpdateState.Available(
                     release.version, release.apkUrl, release.size,
                     releaseNotes(release, currentVersion)
-                ).also { offered = it }
+                ).also {
+                    offered = it
+                    UpdatePrompt.onFound(it)
+                }
                 else UpdateState.UpToDate
             } catch (e: Exception) {
                 UpdateState.Failed(e.message ?: e.javaClass.simpleName)
@@ -94,8 +97,11 @@ object Updater {
                     state = UpdateState.Downloading(update.version, it)
                 }
                 state = UpdateState.Installing(update.version)
+                UpdatePrompt.installing(update)
                 install(apk, context.packageName)
+                if (state is UpdateState.Failed) UpdatePrompt.installFailed()
             } catch (e: Exception) {
+                UpdatePrompt.installFailed()
                 apk.delete()
                 state = UpdateState.Failed(e.message ?: e.javaClass.simpleName)
             }

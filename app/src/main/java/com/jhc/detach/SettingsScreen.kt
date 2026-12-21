@@ -276,17 +276,6 @@ private fun SettingsContent(
     }
 
     val update = Updater.state
-    var showUpdateSheet by rememberSaveable { mutableStateOf(false) }
-    val offered = Updater.offered
-    if (showUpdateSheet && offered != null) {
-        UpdateSheet(
-            offered,
-            state = update,
-            currentVersion = version,
-            onInstall = { Updater.downloadAndInstall(context) },
-            onDismiss = { showUpdateSheet = false }
-        )
-    }
     val updateSummary = when (update) {
         UpdateState.Idle -> stringResource(R.string.update_idle, version)
         UpdateState.Checking -> stringResource(R.string.update_checking)
@@ -312,7 +301,7 @@ private fun SettingsContent(
         ) {
             when {
                 update is UpdateState.Available || update is UpdateState.Downloading ||
-                    update is UpdateState.Installing -> { showUpdateSheet = true }
+                    update is UpdateState.Installing -> UpdatePrompt.show()
                 update is UpdateState.Failed && update.signatureMismatch ->
                     context.openUri("$REPO_URL/releases/latest")
                 else -> Updater.check(version)
@@ -418,7 +407,7 @@ private fun SettingsContent(
             appearanceGroup()
             settingsGroup(R.string.auto_group, automation)
             settingsGroup(R.string.backup_group, backup)
-            settingsGroup(R.string.settings_updates, updates)
+            settingsGroup(R.string.settings_updates, updates, launchCheckFirst = true)
             settingsGroup(R.string.settings_about, about)
             item(key = "license") {
                 Text(
@@ -708,11 +697,52 @@ private fun LazyListScope.appearanceGroup() {
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun LazyListScope.settingsGroup(@StringRes title: Int, items: List<SettingsItem>) {
+private fun LazyListScope.settingsGroup(
+    @StringRes title: Int,
+    items: List<SettingsItem>,
+    launchCheckFirst: Boolean = false,
+) {
     groupTitle(title)
+    val count = items.size + if (launchCheckFirst) 1 else 0
+    if (launchCheckFirst) item(key = "update-on-launch") {
+        Surface(
+            shape = segmentShape(0, count),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = UpdatePrompt.checkOnLaunch,
+                    role = Role.Switch,
+                    onValueChange = UpdatePrompt::updateCheckOnLaunch
+                )
+        ) {
+            ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                leadingContent = { RowIcon(ImageVector.vectorResource(R.drawable.ic_new_releases)) },
+                headlineContent = { Text(stringResource(R.string.update_on_launch)) },
+                supportingContent = { Text(stringResource(R.string.update_on_launch_summary)) },
+                trailingContent = {
+                    Switch(
+                        checked = UpdatePrompt.checkOnLaunch,
+                        onCheckedChange = null,
+                        thumbContent = if (UpdatePrompt.checkOnLaunch) {
+                            {
+                                Icon(
+                                    Icons.Filled.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        } else null
+                    )
+                },
+            )
+        }
+    }
+    val offset = count - items.size
     itemsIndexed(items, key = { _, item -> item.title }) { index, item ->
         Surface(
-            shape = segmentShape(index, items.size),
+            shape = segmentShape(index + offset, count),
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier
                 .fillMaxWidth()

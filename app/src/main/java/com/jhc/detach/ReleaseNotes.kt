@@ -1,48 +1,62 @@
 // Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0).
 package com.jhc.detach
 
+import android.os.Build
 import android.text.format.Formatter
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,146 +65,315 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.graphics.drawable.toBitmap
 import com.jhc.detach.ui.theme.AppTheme
 import com.jhc.detach.ui.theme.SheetBlurBehind
-import com.jhc.detach.ui.theme.glassSheetContainerColor
 import java.util.Locale
 
+private enum class Phase { OFFER, DOWNLOADING, INSTALLING, DONE, FAILED }
+
 /**
- * The update sheet: app icon and the new version up top, what changed as cards in the reader's
- * language (others one tap away), and Install / Later at the bottom. Download and install
- * progress stay in the same sheet, so the person sees the whole update through.
+ * The update window, the same one that pops up at launch and opens from settings: a seal with
+ * the app icon, the version, "What's new" folded under a link (in the reader's language first),
+ * and Install / Later. Download and install progress, a failure and, after the restart,
+ * "Update completed" all play out in this one window, the way Boxy shows its core updates.
+ *
+ * [completed] is the version that was just installed; [notes] then are its release notes.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun UpdateSheet(
-    update: UpdateState.Available,
+fun UpdateDialog(
     state: UpdateState,
+    offered: UpdateState.Available?,
+    completed: String?,
     currentVersion: String,
     onInstall: () -> Unit,
-    onDismiss: () -> Unit,
+    onLater: () -> Unit,
+    onClose: () -> Unit,
 ) {
-    val notes = remember(update.notes) { parseNotes(update.notes) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = glassSheetContainerColor(),
+    val context = LocalContext.current
+    val phase = when {
+        completed != null -> Phase.DONE
+        state is UpdateState.Downloading -> Phase.DOWNLOADING
+        state is UpdateState.Installing -> Phase.INSTALLING
+        state is UpdateState.Failed -> Phase.FAILED
+        else -> Phase.OFFER
+    }
+    val version = completed ?: offered?.version.orEmpty()
+    val notesText = if (completed != null) UpdatePrompt.completedNotes else offered?.notes.orEmpty()
+    val notes = remember(notesText) { parseNotes(notesText) }
+    var showDetails by rememberSaveable { mutableStateOf(false) }
+
+    val view = LocalView.current
+    LaunchedEffect(phase) {
+        if (phase == Phase.FAILED) showDetails = true
+        if (phase == Phase.DONE || phase == Phase.FAILED) {
+            view.performHapticFeedback(
+                if (Build.VERSION.SDK_INT >= 30) {
+                    if (phase == Phase.DONE) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.REJECT
+                } else HapticFeedbackConstants.LONG_PRESS
+            )
+        }
+    }
+
+    val busy = phase == Phase.DOWNLOADING || phase == Phase.INSTALLING
+    ExpressiveDialogFrame(
+        dismissable = !busy,
+        onDismiss = { if (phase == Phase.OFFER) onLater() else onClose() }
     ) {
-        SheetBlurBehind()
-        Column(Modifier.navigationBarsPadding()) {
-            Column(
-                Modifier
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp)
-            ) {
-                UpdateHeader(update, currentVersion)
-                Spacer(Modifier.height(24.dp))
-                NotesContent(notes)
-                Spacer(Modifier.height(16.dp))
+        Box(Modifier.size(128.dp), contentAlignment = Alignment.Center) {
+            AnimatedContent(
+                targetState = phase,
+                transitionSpec = {
+                    (scaleIn(spring(dampingRatio = 0.5f, stiffness = 400f), initialScale = 0.5f) + fadeIn()) togetherWith
+                        (scaleOut(targetScale = 0.6f) + fadeOut())
+                },
+                label = "update-visual",
+            ) { p ->
+                Box(Modifier.size(128.dp), contentAlignment = Alignment.Center) {
+                    when (p) {
+                        Phase.OFFER -> AppIconSeal()
+                        Phase.DOWNLOADING -> {
+                            val target = (state as? UpdateState.Downloading)?.progress ?: 1f
+                            val shown by animateFloatAsState(
+                                target,
+                                spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessVeryLow),
+                                label = "update-progress",
+                            )
+                            CircularWavyProgressIndicator(
+                                progress = { shown },
+                                modifier = Modifier.size(120.dp),
+                                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                            )
+                            Text(
+                                "${(shown * 100).toInt()}%",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        Phase.INSTALLING -> LoadingIndicator(Modifier.size(104.dp))
+                        Phase.DONE, Phase.FAILED -> {
+                            val (fg, bg) = resultTint(ok = p == Phase.DONE)
+                            Box(
+                                Modifier
+                                    .size(104.dp)
+                                    .clip(MaterialShapes.Cookie9Sided.toShape())
+                                    .background(bg),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    if (p == Phase.DONE) Icons.Filled.Check else Icons.Filled.Close,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(48.dp),
+                                    tint = fg,
+                                )
+                            }
+                        }
+                    }
+                }
             }
-            UpdateActions(state, update, onInstall, onDismiss)
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            stringResource(R.string.app_name),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
+        val failed = state as? UpdateState.Failed
+        val status = when (phase) {
+            Phase.OFFER -> stringResource(R.string.update_offer_status, currentVersion, version)
+            Phase.DOWNLOADING -> stringResource(R.string.update_downloading_title)
+            Phase.INSTALLING -> stringResource(R.string.update_installing_title)
+            Phase.DONE -> stringResource(R.string.update_completed, version)
+            Phase.FAILED -> stringResource(R.string.update_failed_title)
+        }
+        AnimatedContent(
+            targetState = status,
+            transitionSpec = { (fadeIn() togetherWith fadeOut()).using(SizeTransform(clip = false)) },
+            label = "update-status",
+        ) {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+        // second line: size of the download, or what happens next
+        val size = offered?.size?.takeIf { it > 0 }
+        val hint = when (phase) {
+            Phase.OFFER -> size?.let { Formatter.formatShortFileSize(context, it) }
+            Phase.DOWNLOADING -> size?.let {
+                val progress = (state as? UpdateState.Downloading)?.progress ?: 0f
+                stringResource(
+                    R.string.update_bytes,
+                    Formatter.formatShortFileSize(context, (it * progress).toLong()),
+                    Formatter.formatShortFileSize(context, it)
+                )
+            }
+            Phase.INSTALLING -> stringResource(R.string.update_installing_hint)
+            else -> null
+        }
+        AnimatedVisibility(hint != null, enter = fadeIn(), exit = fadeOut()) {
+            Text(
+                hint.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+
+        val hasDetails = phase == Phase.FAILED || !notes.isEmpty
+        if (hasDetails && !busy) {
+            Spacer(Modifier.height(12.dp))
+            DetailsToggle(
+                label = if (phase == Phase.FAILED) R.string.update_details else R.string.update_whats_new_title,
+                open = showDetails,
+            ) { showDetails = !showDetails }
+            AnimatedVisibility(showDetails, enter = fadeIn(), exit = fadeOut()) {
+                if (phase == Phase.FAILED) {
+                    Text(
+                        if (failed?.signatureMismatch == true) stringResource(R.string.update_signature)
+                        else failed?.message.orEmpty(),
+                        modifier = Modifier
+                            .padding(top = 8.dp)
+                            .fillMaxWidth()
+                            .heightIn(max = 220.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(detailsColor())
+                            .verticalScroll(rememberScrollState())
+                            .padding(12.dp),
+                        fontFamily = if (failed?.signatureMismatch == true) FontFamily.Default else FontFamily.Monospace,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        color = resultTint(ok = false).first,
+                    )
+                } else {
+                    NotesBox(notes)
+                }
+            }
+        }
+
+        AnimatedVisibility(!busy, enter = fadeIn(), exit = fadeOut()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .padding(top = 24.dp)
+                    .fillMaxWidth()
+            ) {
+                when (phase) {
+                    Phase.OFFER -> {
+                        DialogButton(stringResource(R.string.update_later), primary = false, Modifier.weight(1f), onLater)
+                        DialogButton(stringResource(R.string.update_install), primary = true, Modifier.weight(1f), onInstall)
+                    }
+                    Phase.FAILED -> {
+                        DialogButton(stringResource(R.string.update_close), primary = false, Modifier.weight(1f), onClose)
+                        if (failed?.signatureMismatch != true && offered != null) {
+                            DialogButton(stringResource(R.string.update_retry), primary = true, Modifier.weight(1f), onInstall)
+                        }
+                    }
+                    else -> DialogButton(stringResource(R.string.update_done), primary = true, Modifier.weight(1f), onClose)
+                }
+            }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** The app's icon on a scalloped seal, popping in with a little turn. */
 @Composable
-private fun UpdateHeader(update: UpdateState.Available, currentVersion: String) {
+private fun AppIconSeal() {
     val context = LocalContext.current
     val icon = remember {
         context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap()
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .size(96.dp)
-                .clip(MaterialShapes.Cookie9Sided.toShape())
-                .background(MaterialTheme.colorScheme.primary)
-        ) {
-            Image(icon, contentDescription = null, modifier = Modifier.size(80.dp))
+    val pop = remember { Animatable(0.6f) }
+    val turn = remember { Animatable(-24f) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.coroutineScope {
+            kotlinx.coroutines.launch { pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 380f)) }
+            kotlinx.coroutines.launch { turn.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 200f)) }
         }
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.tertiaryContainer,
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-            modifier = Modifier.padding(top = 20.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Icon(
-                    ImageVector.vectorResource(R.drawable.ic_new_releases),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    stringResource(R.string.update_badge),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(start = 6.dp)
-                )
+    }
+    Box(
+        Modifier
+            .size(104.dp)
+            .graphicsLayer {
+                scaleX = pop.value
+                scaleY = pop.value
+                rotationZ = turn.value
             }
-        }
-        Text(
-            stringResource(R.string.update_title, update.version),
-            style = MaterialTheme.typography.displaySmallEmphasized,
-            modifier = Modifier.padding(top = 12.dp)
-        )
-        val size = update.size.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) }
-        Text(
-            listOfNotNull(stringResource(R.string.update_from_to, currentVersion, update.version), size)
-                .joinToString("  ·  "),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp)
+            .clip(MaterialShapes.Cookie9Sided.toShape())
+            .background(MaterialTheme.colorScheme.primary),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            icon,
+            contentDescription = null,
+            modifier = Modifier
+                .size(88.dp)
+                .graphicsLayer { rotationZ = -turn.value }
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun NotesContent(notes: ReleaseNotes) {
-    if (notes.isEmpty) {
-        Text(
-            stringResource(R.string.update_no_notes),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-        )
-        return
-    }
-    val locale = LocalConfiguration.current.locales[0]
-    var language by rememberSaveable(notes) { mutableStateOf(notes.preferredLanguage(locale)) }
-
+private fun DetailsToggle(label: Int, open: Boolean, onToggle: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Text(
-            stringResource(R.string.update_whats_new_title),
-            style = MaterialTheme.typography.titleLargeEmphasized,
-            modifier = Modifier.weight(1f)
+            stringResource(label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
         )
+        Icon(
+            if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+/** What changed, as a short list in the reader's language, the other languages a tap away. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun NotesBox(notes: ReleaseNotes) {
+    val locale = LocalConfiguration.current.locales[0]
+    var language by rememberSaveable(notes.languages) { mutableStateOf(notes.preferredLanguage(locale)) }
+    Column(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (notes.languages.size > 1) {
-            Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                modifier = Modifier.padding(bottom = 8.dp)
+            ) {
                 notes.languages.forEachIndexed { index, name ->
                     ToggleButton(
                         checked = language == name,
@@ -200,97 +383,47 @@ private fun NotesContent(notes: ReleaseNotes) {
                             notes.languages.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                             else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                         },
-                        colors = ToggleButtonDefaults.tonalToggleButtonColors(),
-                        contentPadding = ButtonDefaults.ExtraSmallContentPadding,
+                        colors = ToggleButtonDefaults.toggleButtonColors(
+                            containerColor = detailsColor(),
+                        ),
                         modifier = Modifier.heightIn(min = 36.dp)
                     ) {
-                        Text(languageCode(name), style = MaterialTheme.typography.labelLarge)
+                        Text(name, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
         }
-    }
-
-    AnimatedContent(
-        targetState = language,
-        transitionSpec = { fadeIn() togetherWith fadeOut() },
-        label = "notes-language"
-    ) { lang ->
-        Column {
-            val versions = notes.versions
-            versions.forEachIndexed { vi, version ->
-                if (version.version != null && versions.size > 1) {
+        val versions = notes.versions
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = 260.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(detailsColor())
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            versions.forEachIndexed { vi, v ->
+                if (v.version != null && versions.size > 1) {
                     Text(
-                        stringResource(R.string.update_version_section, version.version),
+                        stringResource(R.string.update_version_section, v.version),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(
-                            start = 12.dp, top = if (vi == 0) 0.dp else 20.dp, bottom = 8.dp
-                        )
+                        modifier = Modifier.padding(top = if (vi == 0) 0.dp else 8.dp)
                     )
                 }
-                ChangeCards(version.blocksFor(lang))
-            }
-        }
-    }
-}
-
-/** Each change is a card of its own, connected into one rounded group like the settings rows. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun ChangeCards(blocks: List<NoteBlock>) {
-    val cardColor = MaterialTheme.colorScheme.surfaceContainerHigh.let {
-        if (AppTheme.liquidGlass) it.copy(alpha = 0.7f) else it
-    }
-    // headings inside a language ("Fixes") split the cards into groups
-    val groups = mutableListOf<Pair<String?, MutableList<NoteBlock.Change>>>()
-    for (block in blocks) when (block) {
-        is NoteBlock.Heading -> groups += block.text to mutableListOf()
-        is NoteBlock.Change -> {
-            if (groups.isEmpty()) groups += null to mutableListOf()
-            groups.last().second += block
-        }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        groups.forEachIndexed { gi, (title, changes) ->
-            if (title != null) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 12.dp, top = if (gi == 0) 0.dp else 14.dp, bottom = 6.dp)
-                )
-            }
-            changes.forEachIndexed { index, change ->
-                Surface(
-                    shape = segmentShape(index, changes.size),
-                    color = cardColor,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Box(
-                            Modifier
-                                .padding(top = 6.dp)
-                                .size(10.dp)
-                                .clip(MaterialShapes.Cookie4Sided.toShape())
-                                .background(MaterialTheme.colorScheme.primary)
-                        )
-                        Column(Modifier.padding(start = 14.dp)) {
-                            Text(change.text, style = MaterialTheme.typography.bodyLarge)
-                            change.details.forEach { detail ->
-                                Row(Modifier.padding(top = 6.dp)) {
-                                    Text(
-                                        "–",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Text(
-                                        detail,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(start = 8.dp)
-                                    )
-                                }
+                for (block in v.blocksFor(language)) when (block) {
+                    is NoteBlock.Heading -> Text(
+                        block.text,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    is NoteBlock.Change -> {
+                        Bullet("•", block.text, MaterialTheme.colorScheme.onSurface)
+                        block.details.forEach {
+                            Box(Modifier.padding(start = 16.dp)) {
+                                Bullet("–", it, MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -300,145 +433,133 @@ private fun ChangeCards(blocks: List<NoteBlock>) {
     }
 }
 
-/** Install and Later, replaced in place by download and install progress. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun UpdateActions(
-    state: UpdateState,
-    update: UpdateState.Available,
-    onInstall: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val phase = when (state) {
-        is UpdateState.Downloading -> 1
-        is UpdateState.Installing -> 2
-        is UpdateState.Failed -> 3
-        else -> 0
-    }
-    AnimatedContent(
-        targetState = phase,
-        transitionSpec = { fadeIn() togetherWith fadeOut() },
-        label = "update-actions",
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp)
-    ) { current ->
-        when (current) {
-            0 -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FilledTonalButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f).heightIn(min = ButtonDefaults.MediumContainerHeight),
-                    contentPadding = ButtonDefaults.MediumContentPadding,
-                ) {
-                    Text(stringResource(R.string.update_later), style = MaterialTheme.typography.titleMedium)
-                }
-                Button(
-                    onClick = onInstall,
-                    modifier = Modifier.weight(1.4f).heightIn(min = ButtonDefaults.MediumContainerHeight),
-                    contentPadding = ButtonDefaults.MediumContentPadding,
-                ) {
-                    Icon(
-                        ImageVector.vectorResource(R.drawable.ic_download),
-                        contentDescription = null,
-                        modifier = Modifier.size(ButtonDefaults.MediumIconSize)
-                    )
-                    Spacer(Modifier.width(ButtonDefaults.MediumIconSpacing))
-                    Text(stringResource(R.string.update_install), style = MaterialTheme.typography.titleMedium)
-                }
-            }
-            1, 2 -> ProgressPanel(state, update, onDismiss)
-            else -> Column {
-                val failed = state as? UpdateState.Failed
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        if (failed?.signatureMismatch == true) stringResource(R.string.update_signature)
-                        else stringResource(R.string.update_failed, failed?.message.orEmpty()),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.padding(top = 12.dp)
-                ) {
-                    FilledTonalButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f).heightIn(min = ButtonDefaults.MediumContainerHeight),
-                    ) { Text(stringResource(R.string.update_close), style = MaterialTheme.typography.titleMedium) }
-                    if (failed?.signatureMismatch != true) {
-                        Button(
-                            onClick = onInstall,
-                            modifier = Modifier.weight(1.4f).heightIn(min = ButtonDefaults.MediumContainerHeight),
-                        ) { Text(stringResource(R.string.update_retry), style = MaterialTheme.typography.titleMedium) }
-                    }
-                }
-            }
-        }
+private fun Bullet(mark: String, text: AnnotatedString, color: Color) {
+    Row {
+        Text(mark, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = color,
+            modifier = Modifier.padding(start = 8.dp)
+        )
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Main action filled with the accent colour, the other one in the tone of the details box. */
 @Composable
-private fun ProgressPanel(state: UpdateState, update: UpdateState.Available, onHide: () -> Unit) {
-    val context = LocalContext.current
-    // the state may already be past downloading while this panel fades out
-    val downloading = state as? UpdateState.Downloading
-    val progress by animateFloatAsState(downloading?.progress ?: 1f, label = "update-progress")
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.let {
-            if (AppTheme.liquidGlass) it.copy(alpha = 0.8f) else it
-        },
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier.fillMaxWidth()
+private fun DialogButton(text: String, primary: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .height(50.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (primary) MaterialTheme.colorScheme.primary else detailsColor())
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        Column(Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    if (downloading != null) stringResource(R.string.update_downloading_title)
-                    else stringResource(R.string.update_installing_title),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    modifier = Modifier.weight(1f)
-                )
-                if (downloading != null) {
-                    Text(
-                        "${(downloading.progress * 100).toInt()}%",
-                        style = MaterialTheme.typography.headlineSmallEmphasized,
-                        fontFamily = FontFamily.Default,
-                    )
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            val indicator = Modifier.fillMaxWidth().height(10.dp)
-            if (downloading != null) {
-                LinearWavyProgressIndicator(progress = { progress }, modifier = indicator)
-            } else {
-                LinearWavyProgressIndicator(modifier = indicator)
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                when {
-                    downloading != null && update.size > 0 -> stringResource(
-                        R.string.update_bytes,
-                        Formatter.formatShortFileSize(context, (update.size * downloading.progress).toLong()),
-                        Formatter.formatShortFileSize(context, update.size)
-                    )
-                    downloading != null -> stringResource(R.string.update_downloading_hint)
-                    else -> stringResource(R.string.update_installing_hint)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-            )
-        }
+        Text(
+            text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        )
     }
-    if (downloading != null) {
-        Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-            androidx.compose.material3.TextButton(onClick = onHide) {
-                Text(stringResource(R.string.update_hide))
+}
+
+@Composable
+private fun detailsColor(): Color = MaterialTheme.colorScheme.surfaceContainerHighest.let {
+    if (frostedDialogs()) it.copy(alpha = 0.7f) else it
+}
+
+/** Green for a finished update, red for a failed one, each with its soft background. */
+@Composable
+private fun resultTint(ok: Boolean): Pair<Color, Color> {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val fg = when {
+        ok && dark -> Color(0xFF3FB950)
+        ok -> Color(0xFF1F883D)
+        dark -> Color(0xFFF85149)
+        else -> Color(0xFFCF222E)
+    }
+    return fg to fg.copy(alpha = if (dark) 0.18f else 0.13f)
+}
+
+@Composable
+private fun frostedDialogs(): Boolean =
+    AppTheme.liquidGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/**
+ * A centred card that springs in and grows smoothly with its content. With liquid glass it is
+ * frosted with a light rim over the blurred app; otherwise it has the regular dialog colour.
+ * [dismissable] lets Back and a tap outside close it.
+ */
+@Composable
+fun ExpressiveDialogFrame(
+    dismissable: Boolean,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Dialog(
+        onDismissRequest = { if (dismissable) onDismiss() },
+        properties = DialogProperties(
+            dismissOnBackPress = dismissable,
+            dismissOnClickOutside = dismissable,
+            usePlatformDefaultWidth = false,
+        ),
+    ) {
+        val frosted = frostedDialogs()
+        if (frosted) {
+            SheetBlurBehind()
+            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+            DisposableEffect(window) {
+                window?.setDimAmount(0.2f)
+                onDispose { }
             }
+        }
+        val appear = remember { Animatable(0f) }
+        LaunchedEffect(Unit) { appear.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 420f)) }
+        val shape = RoundedCornerShape(32.dp)
+        val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+        // the window fills the screen and centres the card itself, so a taller card grows in place
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clickable(remember { MutableInteractionSource() }, indication = null) { if (dismissable) onDismiss() },
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                Modifier
+                    .clickable(remember { MutableInteractionSource() }, indication = null) {}
+                    .padding(horizontal = 28.dp)
+                    .widthIn(max = 440.dp)
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        val v = appear.value
+                        scaleX = 0.85f + 0.15f * v
+                        scaleY = 0.85f + 0.15f * v
+                        alpha = v.coerceIn(0f, 1f)
+                    }
+                    .clip(shape)
+                    .then(
+                        if (frosted) Modifier
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.78f))
+                            .border(
+                                1.dp,
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = if (dark) 0.22f else 0.7f),
+                                        Color.White.copy(alpha = 0.06f)
+                                    )
+                                ),
+                                shape
+                            )
+                        else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    )
+                    .animateContentSize(spring(dampingRatio = 0.85f, stiffness = 380f))
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                content = content,
+            )
         }
     }
 }
@@ -476,13 +597,6 @@ internal class ReleaseNotes(val versions: List<VersionNotes>, val languages: Lis
             ?: languages.first()
     }
 }
-
-/** Short label for a language heading: "Русский" → "RU", "English" → "EN". */
-private fun languageCode(heading: String): String =
-    Locale.getAvailableLocales().firstOrNull { l ->
-        l.country.isEmpty() && (heading.equals(l.getDisplayLanguage(l), true) ||
-            heading.equals(l.getDisplayLanguage(Locale.ENGLISH), true))
-    }?.language?.uppercase() ?: heading
 
 private val languageNames: Set<String> by lazy {
     Locale.getAvailableLocales().flatMap {

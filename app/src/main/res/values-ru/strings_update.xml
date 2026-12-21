@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
 <resources>
-    <string name="update_badge">Новая версия</string>
-    <string name="update_title">Версия %1$s</string>
-    <string name="update_from_to">%1$s → %2$s</string>
+    <string name="update_offer_status">Доступно обновление: %1$s → %2$s</string>
     <string name="update_whats_new_title">Что нового</string>
     <string name="update_version_section">Версия %1$s</string>
-    <string name="update_downloading_title">Загрузка</string>
-    <string name="update_installing_title">Установка</string>
+    <string name="update_downloading_title">Загрузка обновления</string>
+    <string name="update_installing_title">Установка обновления</string>
     <string name="update_bytes">%1$s из %2$s</string>
-    <string name="update_downloading_hint">Можно скрыть, загрузка продолжится</string>
     <string name="update_installing_hint">Приложение перезапустится само</string>
-    <string name="update_hide">Скрыть</string>
+    <string name="update_completed">Обновление завершено: версия %1$s</string>
+    <string name="update_failed_title">Не удалось обновить</string>
+    <string name="update_details">Подробности</string>
+    <string name="update_done">Готово</string>
     <string name="update_close">Закрыть</string>
     <string name="update_retry">Повторить</string>
+    <string name="update_on_launch">Проверять при запуске</string>
+    <string name="update_on_launch_summary">Показывать окно обновления, когда выходит новая версия</string>
 </resources>
