@@ -148,7 +148,13 @@ private fun BuiltinPreset.view() = PresetView(
 )
 
 /** A preset being edited: [id] is null for a new one. */
-private class EditorRequest(val id: String?, val name: String, val packages: List<String>)
+private class EditorRequest(
+    val id: String?,
+    val name: String,
+    val packages: List<String>,
+    /** Kept as is: the editor doesn't change it. */
+    val description: String? = null,
+)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -206,10 +212,9 @@ internal fun PresetsScreen(
 
     val detachedNow = apps.filter { it.detached }.map { it.packageName }
     val customViews = PresetStore.custom.map { preset ->
-        PresetView("custom-${preset.id}", preset.name, null, preset.packages, custom = preset)
+        PresetView("custom-${preset.id}", preset.name, preset.description, preset.packages, custom = preset)
     }
     val builtinViews = BuiltinPreset.entries.map { it.view() }
-    val fromSubscription = stringResource(R.string.subscriptions_from)
 
     val detectedView = moduleApps.takeIf { it.isNotEmpty() }?.let { found ->
         PresetView(
@@ -306,7 +311,7 @@ internal fun PresetsScreen(
                 contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding(),
                     // room for the floating button over the last card
-                    bottom = innerPadding.calculateBottomPadding() + 120.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 144.dp,
                     start = 16.dp,
                     end = 16.dp
                 ),
@@ -342,7 +347,7 @@ internal fun PresetsScreen(
                         PresetView(
                             key = "sub-${subscription.id}-$i",
                             title = preset.name.ifEmpty { subscription.name },
-                            description = preset.description ?: fromSubscription.format(subscription.name),
+                            description = preset.description,
                             packages = preset.packages,
                             subscription = subscription,
                         )
@@ -408,11 +413,17 @@ internal fun PresetsScreen(
                 },
                 onEdit = { custom ->
                     opened = null
-                    openEditor(EditorRequest(custom.id, custom.name, custom.packages))
+                    openEditor(EditorRequest(custom.id, custom.name, custom.packages, custom.description))
                 },
                 onCopy = {
                     opened = null
-                    openEditor(EditorRequest(null, preset.title, preset.packages))
+                    openEditor(
+                        EditorRequest(
+                            null, preset.title, preset.packages,
+                            // a subscription preset's own text; built-in descriptions name their apps
+                            description = if (preset.subscription != null) preset.description else null,
+                        )
+                    )
                 },
                 onDelete = { custom ->
                     opened = null
@@ -455,8 +466,8 @@ internal fun PresetsScreen(
                     icons = icons,
                     onCancel = { editorOpen = false },
                     onSave = { name, packages ->
-                        if (request.id == null) PresetStore.create(name, packages)
-                        else PresetStore.save(CustomPreset(request.id, name, packages))
+                        if (request.id == null) PresetStore.create(name, packages, request.description)
+                        else PresetStore.save(CustomPreset(request.id, name, packages, request.description))
                         editorOpen = false
                         scope.launch {
                             snackbarHostState.showSnackbar(context.getString(R.string.presets_saved, name))
@@ -1200,8 +1211,15 @@ private fun LazyItemScope.SubscriptionHeader(
                         Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     Text(
+                        host,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    Text(
                         listOf(
-                            host,
                             pluralStringResource(
                                 R.plurals.subscriptions_presets, subscription.presets.size,
                                 subscription.presets.size

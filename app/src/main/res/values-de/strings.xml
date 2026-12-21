@@ -177,7 +177,6 @@
     <string name="presets_empty_text">Markiere unten Apps oder gib in der Suche einen Paketnamen ein: auch hier nicht installierte Apps lassen sich hinzufügen.</string>
     <string name="presets_none_selected">Noch nichts ausgewählt</string>
     <string name="subscriptions">Abos</string>
-    <string name="subscriptions_from">Aus „%1$s“</string>
     <string name="subscriptions_add">Per Link abonnieren</string>
     <string name="subscriptions_add_title">Vorlagen abonnieren</string>
     <string name="subscriptions_add_text">Füge einen Link zu einer Vorlagenliste ein: eine Datei auf GitHub, ein Raw-Link oder ein Gist. Es ist dasselbe JSON wie bei „Meine Vorlagen exportieren“. Die Liste aktualisiert sich selbst.</string>

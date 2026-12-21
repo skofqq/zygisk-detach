@@ -183,7 +183,6 @@
     <string name="presets_empty_text">Позначте застосунки нижче або введіть назву пакета в пошуку: можна додати й ті, що тут не встановлені.</string>
     <string name="presets_none_selected">Поки нічого не вибрано</string>
     <string name="subscriptions">Підписки</string>
-    <string name="subscriptions_from">Із «%1$s»</string>
     <string name="subscriptions_add">Підписатися за посиланням</string>
     <string name="subscriptions_add_title">Підписка на пресети</string>
     <string name="subscriptions_add_text">Вставте посилання на список пресетів: файл на GitHub, raw-посилання або Gist. Це той самий JSON, що й в «Експорт моїх пресетів». Список оновлюватиметься сам.</string>

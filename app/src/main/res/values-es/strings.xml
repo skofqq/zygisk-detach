@@ -180,7 +180,6 @@
     <string name="presets_empty_text">Marca apps abajo o escribe un nombre de paquete en la búsqueda: también puedes añadir apps que no están instaladas aquí.</string>
     <string name="presets_none_selected">Aún no hay nada seleccionado</string>
     <string name="subscriptions">Suscripciones</string>
-    <string name="subscriptions_from">De «%1$s»</string>
     <string name="subscriptions_add">Suscribirse por enlace</string>
     <string name="subscriptions_add_title">Suscribirse a preajustes</string>
     <string name="subscriptions_add_text">Pega un enlace a una lista de preajustes: un archivo en GitHub, un enlace raw o un Gist. Es el mismo JSON que «Exportar mis preajustes». La lista se actualiza sola.</string>

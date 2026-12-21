@@ -180,7 +180,6 @@
     <string name="presets_empty_text">Spunta le app qui sotto o scrivi un nome di pacchetto nella ricerca: puoi aggiungere anche app non installate qui.</string>
     <string name="presets_none_selected">Ancora niente di selezionato</string>
     <string name="subscriptions">Iscrizioni</string>
-    <string name="subscriptions_from">Da «%1$s»</string>
     <string name="subscriptions_add">Iscriviti tramite link</string>
     <string name="subscriptions_add_title">Iscriviti ai preset</string>
     <string name="subscriptions_add_text">Incolla un link a un elenco di preset: un file su GitHub, un link raw o un Gist. È lo stesso JSON di «Esporta i miei preset». L\'elenco si aggiorna da solo.</string>

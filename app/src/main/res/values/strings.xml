@@ -179,7 +179,6 @@
     <string name="presets_empty_text">Check apps below or type a package name in the search: apps that aren\'t installed here can be added too.</string>
     <string name="presets_none_selected">Nothing selected yet</string>
     <string name="subscriptions">Subscriptions</string>
-    <string name="subscriptions_from">From “%1$s”</string>
     <string name="subscriptions_add">Subscribe by link</string>
     <string name="subscriptions_add_title">Subscribe to presets</string>
     <string name="subscriptions_add_text">Paste a link to a preset list: a file on GitHub, a raw link or a Gist. It\'s the same JSON as “Export my presets”. The list is updated by itself.</string>

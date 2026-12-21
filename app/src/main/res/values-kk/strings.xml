@@ -177,7 +177,6 @@
     <string name="presets_empty_text">Төмендегі қолданбаларды белгілеңіз немесе іздеуге бума атын енгізіңіз: мұнда орнатылмағандарды да қосуға болады.</string>
     <string name="presets_none_selected">Әзірге ештеңе таңдалмады</string>
     <string name="subscriptions">Жазылымдар</string>
-    <string name="subscriptions_from">«%1$s» тізімінен</string>
     <string name="subscriptions_add">Сілтеме арқылы жазылу</string>
     <string name="subscriptions_add_title">Пресеттерге жазылу</string>
     <string name="subscriptions_add_text">Пресеттер тізімінің сілтемесін қойыңыз: GitHub файлы, raw сілтеме немесе Gist. Бұл «Пресеттерімді экспорттау» беретін JSON. Тізім өзі жаңарып отырады.</string>

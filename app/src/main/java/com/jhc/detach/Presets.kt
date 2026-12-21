@@ -291,8 +291,8 @@ internal object PresetStore {
         persist()
     }
 
-    fun create(name: String, packages: List<String>): CustomPreset =
-        CustomPreset(UUID.randomUUID().toString(), name, packages.distinct()).also { save(it) }
+    fun create(name: String, packages: List<String>, description: String? = null): CustomPreset =
+        CustomPreset(UUID.randomUUID().toString(), name, packages.distinct(), description).also { save(it) }
 
     fun delete(id: String) {
         custom.removeAll { it.id == id }

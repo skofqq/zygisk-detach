@@ -183,7 +183,6 @@
     <string name="presets_empty_text">Отметьте приложения ниже или введите имя пакета в поиске: можно добавить и те, что здесь не установлены.</string>
     <string name="presets_none_selected">Пока ничего не выбрано</string>
     <string name="subscriptions">Подписки</string>
-    <string name="subscriptions_from">Из «%1$s»</string>
     <string name="subscriptions_add">Подписаться по ссылке</string>
     <string name="subscriptions_add_title">Подписка на пресеты</string>
     <string name="subscriptions_add_text">Вставьте ссылку на список пресетов: файл на GitHub, raw-ссылку или Gist. Это тот же JSON, что и в «Экспорт моих пресетов». Список будет обновляться сам.</string>

@@ -183,7 +183,6 @@
     <string name="presets_empty_text">Адзначце праграмы ніжэй або ўвядзіце назву пакета ў пошуку: можна дадаць і тыя, што тут не ўсталяваны.</string>
     <string name="presets_none_selected">Пакуль нічога не выбрана</string>
     <string name="subscriptions">Падпіскі</string>
-    <string name="subscriptions_from">З «%1$s»</string>
     <string name="subscriptions_add">Падпісацца па спасылцы</string>
     <string name="subscriptions_add_title">Падпіска на прэсэты</string>
     <string name="subscriptions_add_text">Устаўце спасылку на спіс прэсэтаў: файл на GitHub, raw-спасылку або Gist. Гэта той жа JSON, што і ў «Экспарт маіх прэсэтаў». Спіс будзе абнаўляцца сам.</string>
