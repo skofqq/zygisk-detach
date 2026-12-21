@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="filter_not_from_play">Play-ден емес</string>
+    <string name="label_not_from_play">Play-ден емес</string>
+    <string name="action_open_in_play">Play Store-да ашу</string>
+    <plurals name="mark_all_not_from_play">
+        <item quantity="one">%d қолданбаны белгілеу</item>
+        <item quantity="other">Барлық %d қолданбаны белгілеу</item>
+    </plurals>
+
+    <plurals name="snackbar_marked_all">
+        <item quantity="one">%d қолданба белгіленді. Ажырату үшін ✓ басыңыз</item>
+        <item quantity="other">%d қолданба белгіленді. Ажырату үшін ✓ басыңыз</item>
+    </plurals>
+
+    <string name="hook_failed_title">Play Store-дағы хук істемеді</string>
+    <string name="hook_failed_text">Модуль Play Store-ды патчтай алмады, сондықтан ажыратылған қолданбалар әлі де жаңартылуы мүмкін. Модуль хабары: %1$s</string>
+    <string name="hook_missing_title">Play Store хуксіз жұмыс істеп тұр</string>
+    <string name="hook_missing_text">Модуль Play Store-ға жүктелмеді, сондықтан ажыратылған қолданбалар әлі де жаңартылуы мүмкін. Play Store-ды қайта іске қосыңыз; көмектеспесе, Zygisk қосулы екенін және Play Store DenyList тізімінде жоқ екенін тексеріңіз.</string>
+    <string name="hook_action_restart">Play Store-ды қайта іске қосу</string>
+    <string name="hook_restarted">Play Store тоқтатылды. Оны бір рет ашып, тексеру үшін осында оралыңыз</string>
+    <string name="hook_working">Play Store-дағы хук жұмыс істейді</string>
+    <string name="hook_store_not_running">Хукты тексеру үшін Play Store-ды ашыңыз</string>
+    <string name="hook_list_empty">Хук: тізім бос</string>
+    <string name="hook_unknown">Хук: журналда жаңа жазба жоқ, Play Store-ды қайта ашыңыз</string>
+
+    <string name="module_conflict_title">Тағы бір ажырату модулі қосулы</string>
+    <string name="module_conflict_text">%1$s да қолданбаларды ажыратады және қайта жүктелгенде осы тізімді қайта жазуы мүмкін. Root менеджерінде олардың біреуін ғана қосулы қалдырыңыз.</string>
+
+    <string name="integrity_title">%1$s ажыратылсын ба?</string>
+    <string name="integrity_text">Бұл қолданба Play Store арқылы өзінің түпнұсқа екенін тексереді (Play Integrity немесе Play лицензиясы). Ажыратылғаннан кейін Play Store оны Play-ден орнатылған деп санамайды, ол іске қосылмауы, аккаунтқа кіргізбеуі немесе төлем жасатпауы мүмкін.</string>
+    <string name="integrity_mute">Қайта ескертпеу</string>
+    <string name="integrity_detach_anyway">Бәрібір ажырату</string>
+
+    <string name="auto_group">Автоматтандыру</string>
+    <string name="auto_detach">Play-ден емес жаңаларын ажырату</string>
+    <string name="auto_detach_summary">Осы сәттен бастап Play Store-дан емес орнатылған қолданбалар хабарландырумен өздігінен ажыратылады</string>
+    <string name="trusted_stores">Ерекше дүкендер</string>
+    <string name="trusted_stores_summary">Бұл дүкендердің қолданбалары автоматты түрде ажыратылмайды</string>
+    <string name="trusted_stores_text">Белгіленген дүкендер орнатқан қолданбалар автоматты түрде ажыратылмайды.</string>
+    <string name="trusted_stores_on_device">Осы құрылғыда</string>
+    <string name="trusted_stores_other">Басқа дүкендер</string>
+    <string name="auto_detach_channel">Автоматты ажырату</string>
+    <plurals name="auto_detach_notification">
+        <item quantity="one">%d жаңа қолданба ажыратылды</item>
+        <item quantity="other">%d жаңа қолданба ажыратылды</item>
+    </plurals>
+
+    <string name="auto_backup">Автосақтық көшірме</string>
+    <string name="auto_backup_summary_off">Әр өзгерістен кейін тізімді қалтаға сақтау</string>
+    <string name="auto_backup_summary_on">Әр өзгерістен кейін, %1$s қалтасына</string>
+    <string name="auto_backup_on">Енді тізім әр өзгерістен кейін %1$s қалтасына сақталады</string>
+    <string name="auto_backup_failed">%1$s қалтасына жазу мүмкін болмады. Қалтаны қайта таңдау үшін автосақтауды өшіріп, қайта қосыңыз</string>
+
+    <string name="history_title">Тарих</string>
+    <string name="history_subtitle">Ажырату тізімінің өзгерістері</string>
+    <string name="history_summary">Не және қашан ажыратылды немесе қайтарылды</string>
+    <string name="history_empty">Әзірге өзгеріс жоқ. Тізімнің әр өзгерісі осында көрсетіледі.</string>
+    <string name="history_clear">Тарихты тазалау</string>
+    <string name="history_clear_title">Тарих тазалансын ба?</string>
+    <string name="history_manual">қолданбада</string>
+    <string name="history_import">импорт</string>
+    <string name="history_preset">пресет</string>
+    <string name="history_auto">автоматты түрде</string>
+    <string name="history_outside">қолданбадан тыс</string>
+</resources>

@@ -24,6 +24,8 @@ data class ModuleStatus(
     val updatePending: Boolean,
     /** Magisk reports Zygisk off and no other Zygisk provider module is active. */
     val zygiskOff: Boolean,
+    /** Other active modules that also detach apps or write the detach list: names from module.prop. */
+    val conflicts: List<String> = emptyList(),
 ) {
     companion object {
         /** Reads everything in one root call, so app start doesn't wait on several. */
@@ -41,6 +43,16 @@ data class ModuleStatus(
                 for d in /data/adb/modules/*; do
                   case "${'$'}{d##*/}" in ($MODULE_ID) continue;; esac
                   case "${'$'}{d##*/}" in (*[Zz]ygisk*) [ -f "${'$'}d/disable" ] || echo has:provider;; esac
+                  [ -f "${'$'}d/disable" ] || [ -f "${'$'}d/remove" ] && continue
+                  # another detach module, or one whose boot scripts rewrite the list (play-detach,
+                  # morphe-autodetach, ReVanced modules with their own detach step)
+                  conflict=
+                  case "${'$'}{d##*/}" in (*[Dd]etach*) conflict=1;; esac
+                  [ -z "${'$'}conflict" ] && grep -qsE 'detach\.(bin|txt)' "${'$'}d"/post-fs-data.sh "${'$'}d"/service.sh "${'$'}d"/boot-completed.sh && conflict=1
+                  if [ -n "${'$'}conflict" ]; then
+                    name=${'$'}(sed -n 's/^name=//p' "${'$'}d/module.prop" 2>/dev/null | head -n 1)
+                    echo "conflict:${'$'}{name:-${'$'}{d##*/}}"
+                  fi
                 done
             """.trimIndent()
             val lines = Shell.cmd(script).exec().out
@@ -55,6 +67,8 @@ data class ModuleStatus(
                 updatePending = has("update"),
                 // Magisk prints "value=0"; without Magisk (KernelSU, APatch) nothing is printed
                 zygiskOff = zygiskSetting?.substringAfter("value=")?.trim() == "0" && !has("provider"),
+                conflicts = lines.filter { it.startsWith("conflict:") }
+                    .map { it.substringAfter(':').trim() }.filter { it.isNotEmpty() }.distinct(),
             )
         }
 

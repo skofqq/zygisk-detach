@@ -2,6 +2,30 @@
 
 Each `## <version>` section becomes the notes of that GitHub release, and the in-app updater shows them before installing. Write them for users, newest version on top.
 
+## 1.11
+
+### English
+
+- Hook check: the app reads the module's log to see whether the hook really runs inside Play Store. Settings shows the result, and the main list warns when Play Store runs without the hook, with a button to restart it
+- Apps that didn't come from Play Store are labelled with the store that installed them (with its icon) or "not from Play"; a new "Not from Play" filter can mark them all at once
+- Optional automatic detaching: new apps installed from outside Play Store are detached on their own, with a notification. Official stores (RuStore, Galaxy Store, AppGallery, Xiaomi, F-Droid and others) are exceptions by default and can be changed on the "Stores to leave alone" page
+- A warning before detaching apps that check Play Integrity or Play licensing (banks, wallets, WhatsApp, Discord, some games), as they may stop working
+- Long press on an app opens it in Play Store
+- A warning when another detach module is on and may overwrite the list
+- Optional automatic backup: the list is saved to a folder of your choice after every change
+- History: when and what was detached or attached back, and how (in the app, import, preset, automatically or outside the app)
+
+### Русский
+
+- Проверка хука: приложение читает лог модуля и показывает, действительно ли хук работает внутри Play Store. Результат виден в настройках, а в основном списке появляется предупреждение, если Play Store работает без хука, с кнопкой перезапуска
+- У приложений, установленных не из Play Store, показан магазин, который их установил (с его иконкой), или «не из Play»; новый фильтр «Не из Play» позволяет отметить их все разом
+- Автоотвязка (по желанию): новые приложения, установленные не из Play Store, отвязываются сами, с уведомлением. Официальные магазины (RuStore, Galaxy Store, AppGallery, Xiaomi, F-Droid и другие) по умолчанию в исключениях, их можно изменить на экране «Магазины-исключения»
+- Предупреждение перед отвязкой приложений, которые проверяют Play Integrity или лицензию Play (банки, кошельки, WhatsApp, Discord, некоторые игры): они могут перестать работать
+- Долгое нажатие на приложение открывает его в Play Store
+- Предупреждение, если включён другой модуль отвязки, который может перезаписать список
+- Автобэкап (по желанию): список сохраняется в выбранную папку после каждого изменения
+- История: когда и что отвязали или вернули и каким способом (в приложении, импорт, пресет, автоматически или вне приложения)
+
 ## 1.10
 
 ### English

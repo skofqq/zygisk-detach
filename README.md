@@ -46,6 +46,8 @@ Bump `versionName`/`versionCode` in `app/build.gradle.kts` and add a `## <versio
 
 Apache License 2.0, see [LICENSE](LICENSE). Original work © j-hc.
 
+Store logos in `app/src/main/res/drawable/store_*.xml` are glyphs from [Simple Icons](https://simpleicons.org) (CC0-1.0); the F-Droid logo is © F-Droid, CC-BY-SA-3.0. They are trademarks of their owners and are used only to name the store an app came from. A store that is installed shows its own launcher icon instead.
+
 ### Download
 
 Get the APK from [Releases](../../releases). Requires root and the zygisk-detach module.

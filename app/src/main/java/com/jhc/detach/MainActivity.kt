@@ -1,6 +1,7 @@
 // Modified by skofqq in 2026: Material 3 Expressive redesign. Original: j-hc/zygisk-detach-app (Apache-2.0).
 package com.jhc.detach
 
+import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -24,7 +25,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -51,7 +54,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -69,6 +71,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -117,7 +120,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -144,6 +154,14 @@ class DetachedApp(
     val updatedSystem: Boolean = false,
     /** Installed only in another profile (work, private space): its icon, already badged. */
     val profileIcon: ImageBitmap? = null,
+    /** A user app of this profile installed by something other than Play Store (or Aurora, a Play client). */
+    val fromElsewhere: Boolean = false,
+    /** Name of the store that installed it, when it's a known one other than Play. */
+    val storeName: String? = null,
+    /** Package of that store, for its icon. */
+    val store: String? = null,
+    /** APK of an app installed only in another profile, to read its manifest. */
+    val apk: String? = null,
 ) {
     var detached by mutableStateOf(detached)
 
@@ -210,6 +228,7 @@ private enum class AppFilter(
     UPDATED_SYSTEM(R.string.filter_updated_system, 1, { it.updatedSystem }),
     NOT_INSTALLED(R.string.filter_not_installed, 1, { !it.installed }),
     WORK_PROFILE(R.string.filter_work_profile, 1, { it.otherProfile }),
+    NOT_FROM_PLAY(R.string.filter_not_from_play, 1, { it.fromElsewhere }),
 }
 
 private sealed interface LoadState {
@@ -217,7 +236,12 @@ private sealed interface LoadState {
     data class Failed(@StringRes val messageRes: Int = 0, val message: String = "") : LoadState
     /** The module's detach binary is missing; [pendingReboot] when it's installed but not active yet. */
     data class NoModule(val pendingReboot: Boolean) : LoadState
-    data class Loaded(val apps: List<DetachedApp>, val module: ModuleStatus) : LoadState
+    data class Loaded(
+        val apps: List<DetachedApp>,
+        val module: ModuleStatus,
+        /** Detached automatically during this load: new apps from outside Play Store. */
+        val autoDetached: List<String> = emptyList(),
+    ) : LoadState
 }
 
 internal class ShellResult(val ok: Boolean, val out: String, val err: String)
@@ -263,6 +287,7 @@ private fun addOtherProfileApps(
                 packageName,
                 info?.loadLabel(packageManager)?.toString() ?: packageName,
                 profileIcon = packageManager.getUserBadgedIcon(icon, profile).toBitmap().asImageBitmap(),
+                apk = apk,
             )
             app.otherProfile = true
             apps += app
@@ -271,18 +296,30 @@ private fun addOtherProfileApps(
     }
 }
 
-private fun loadApps(packageManager: PackageManager, userManager: UserManager): LoadState {
+private fun loadApps(context: Context, packageManager: PackageManager, userManager: UserManager): LoadState {
     if (!Shell.getShell().isRoot) return LoadState.Failed(R.string.error_no_root)
     val module = ModuleStatus.read()
     if (!module.installed) return LoadState.NoModule(pendingReboot = module.updatePending)
+    // new apps from outside Play Store, if that option is on; before the list is read below
+    val autoDetached = try {
+        AutoDetach.run(context)
+    } catch (_: Exception) {
+        emptyList()
+    }
 
     val apps = packageManager.getInstalledPackages(0).mapNotNull {
         it.applicationInfo?.let { info ->
+            val system = info.flags and ApplicationInfo.FLAG_SYSTEM != 0
+            val installer = if (system) null else packageManager.installerOf(it.packageName)
             DetachedApp(
                 it.packageName,
                 packageManager.getApplicationLabel(info).toString(),
-                system = info.flags and ApplicationInfo.FLAG_SYSTEM != 0,
+                system = system,
                 updatedSystem = info.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0,
+                fromElsewhere = !system && it.packageName != context.packageName &&
+                        installer !in AutoDetach.PLAY_BUILDS,
+                storeName = installer?.takeIf { it != PLAY_STORE }?.let { AutoDetach.KNOWN_STORES[it] },
+                store = installer?.takeIf { it != PLAY_STORE && it in AutoDetach.KNOWN_STORES },
             )
         }
     }.toMutableList()
@@ -295,13 +332,14 @@ private fun loadApps(packageManager: PackageManager, userManager: UserManager): 
         runShell("$DETACH_BIN reset")
         listOf()
     }
+    DetachList.noticeOutsideChanges(context, alDetach)
     for (d in alDetach) {
         if (apps.none { it.packageName == d }) {
             apps.add(DetachedApp(d, KNOWN_APP_NAMES[d] ?: d, installed = false))
         }
     }
     apps.forEach { it.detached = alDetach.contains(it.packageName) }
-    return LoadState.Loaded(apps.sortedBy { it.label.lowercase() }.sortedBy { !it.detached }, module)
+    return LoadState.Loaded(apps.sortedBy { it.label.lowercase() }.sortedBy { !it.detached }, module, autoDetached)
 }
 
 /** Shapes of a segmented list: large outer corners, small inner corners. */
@@ -316,25 +354,36 @@ internal fun segmentShape(index: Int, count: Int): RoundedCornerShape {
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 @Composable
 private fun AppRow(
     app: DetachedApp,
     shape: RoundedCornerShape,
     icon: ImageBitmap,
+    onToggle: (DetachedApp, Boolean) -> Unit,
+    onLongClick: (DetachedApp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = LocalHapticFeedback.current
     Surface(
         shape = shape,
         color = if (app.detached) MaterialTheme.colorScheme.secondaryContainer
         else MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
             .fillMaxWidth()
-            .toggleable(
-                value = app.detached,
+            .clip(shape)
+            // a tap flips the switch, a long press opens the app's Play Store page
+            .combinedClickable(
                 role = Role.Switch,
-                onValueChange = { app.detached = it }
+                onClickLabel = stringResource(R.string.action_detach),
+                onLongClickLabel = stringResource(R.string.action_open_in_play),
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick(app)
+                },
+                onClick = { onToggle(app, !app.detached) },
             )
+            .semantics { toggleableState = ToggleableState(app.detached) }
     ) {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -380,6 +429,30 @@ private fun AppRow(
                 // aligned by baseline: ListItem treats differing first and last baselines as
                 // multi-line supporting text and grows to the three-line height
                 Row {
+                    if (app.fromElsewhere || app.storeName != null) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .alignByBaseline()
+                                .padding(end = 6.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(start = if (app.store != null) 3.dp else 8.dp, end = 8.dp)
+                            ) {
+                                if (app.store != null && app.storeName != null) {
+                                    StoreIcon(app.store, app.storeName, 14.dp, Modifier.padding(end = 4.dp))
+                                }
+                                Text(
+                                    app.storeName ?: stringResource(R.string.label_not_from_play),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
                     if (app.otherProfile) {
                         val onlyThere = app.profileIcon != null
                         Surface(
@@ -645,7 +718,8 @@ private fun SearchPill(query: String, onQueryChange: (String) -> Unit, onClose: 
             },
             singleLine = true,
             shape = CircleShape,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            // package names, not words: suggestions would only add stray text
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = Color.Transparent,
@@ -678,7 +752,7 @@ private fun DetachScreen(
         state = LoadState.Loading
         state = withContext(Dispatchers.IO) {
             try {
-                loadApps(packageManager, userManager)
+                loadApps(context.applicationContext, packageManager, userManager)
             } catch (e: Exception) {
                 LoadState.Failed(message = e.message ?: e.toString())
             }
@@ -694,6 +768,13 @@ private fun DetachScreen(
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var showPresets by rememberSaveable { mutableStateOf(false) }
+    // a page opened over the search keeps the keyboard up otherwise
+    val pageFocusManager = LocalFocusManager.current
+    val pageKeyboard = LocalSoftwareKeyboardController.current
+    val hideKeyboard = {
+        pageFocusManager.clearFocus()
+        pageKeyboard?.hide()
+    }
     val closeSearch = {
         searching = false
         query = ""
@@ -712,6 +793,15 @@ private fun DetachScreen(
         latestModule = withContext(Dispatchers.IO) { ModuleRelease.latest(context.applicationContext) }
     }
     var dismissedModule by remember { mutableStateOf(ModuleRelease.dismissed(context)) }
+    var dismissedConflicts by remember { mutableStateOf(ConflictNotice.dismissed(context)) }
+    // whether the hook is really running in Play Store; checked after loading and on every return
+    // to the app (the user may have just opened Play Store to check)
+    var hook by remember { mutableStateOf<HookState?>(null) }
+    var hookCheck by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        hookCheck++
+        onPauseOrDispose { }
+    }
     // turned back on from the notice: it only takes effect after a reboot
     var enabledModule by rememberSaveable { mutableStateOf(false) }
     var confirmReboot by remember { mutableStateOf(false) }
@@ -725,6 +815,14 @@ private fun DetachScreen(
         }
         val latest = latestModule
         val current = module.version
+        // the hook only matters while nothing more basic is wrong
+        if (isEmpty()) when (val h = hook) {
+            is HookState.Failed -> add(ModuleNotice.HookFailed(h.error))
+            HookState.NotLoaded -> add(ModuleNotice.HookMissing)
+            else -> {}
+        }
+        val conflicts = module.conflicts.filter { it !in dismissedConflicts }
+        if (conflicts.isNotEmpty()) add(ModuleNotice.Conflict(conflicts))
         if (latest != null && current != null && !module.updatePending &&
             latest != dismissedModule && isNewerVersion(latest, current)
         ) add(ModuleNotice.Outdated(current.removePrefix("v"), latest))
@@ -739,14 +837,23 @@ private fun DetachScreen(
                 withContext(Dispatchers.IO) { ModuleStatus.keep() }
                 reloadKey++
             }
-            ModuleNotice.ZygiskOff -> {}
+            ModuleNotice.ZygiskOff, is ModuleNotice.Conflict -> {}
             is ModuleNotice.Outdated -> context.openUri(MODULE_RELEASES)
+            is ModuleNotice.HookFailed, ModuleNotice.HookMissing -> scope.launch {
+                withContext(Dispatchers.IO) { HookCheck.restartStore() }
+                hook = null
+                snackbarHostState.showSnackbar(resources.getString(R.string.hook_restarted))
+            }
         }
     }
     val onNoticeDismiss: (ModuleNotice) -> Unit = { notice ->
         if (notice is ModuleNotice.Outdated) {
             ModuleRelease.dismiss(context, notice.latest)
             dismissedModule = notice.latest
+        }
+        if (notice is ModuleNotice.Conflict) {
+            dismissedConflicts = dismissedConflicts + notice.modules
+            ConflictNotice.dismiss(context, dismissedConflicts)
         }
     }
     if (confirmReboot) {
@@ -778,6 +885,42 @@ private fun DetachScreen(
             applied = apps.filter { it.detached }.map { it.packageName }.toSet()
         }
     }
+    LaunchedEffect(state, hookCheck, applied) {
+        if (state !is LoadState.Loaded) return@LaunchedEffect
+        hook = withContext(Dispatchers.IO) {
+            try {
+                HookCheck.check(listEmpty = applied.isEmpty())
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+    // new apps detached automatically while loading
+    LaunchedEffect(state) {
+        val auto = (state as? LoadState.Loaded)?.autoDetached.orEmpty()
+        if (auto.isNotEmpty()) snackbarHostState.showSnackbar(
+            resources.getQuantityString(R.plurals.auto_detach_notification, auto.size, auto.size) +
+                    ": " + auto.joinToString(", ") { context.appLabel(it) }
+        )
+    }
+    // a warning before detaching an app that checks Play Integrity or Play licensing
+    var integrityApp by remember { mutableStateOf<DetachedApp?>(null) }
+    integrityApp?.let { app ->
+        IntegrityDialog(
+            app.label,
+            onConfirm = { mute ->
+                if (mute) Integrity.mute(context)
+                app.detached = true
+                integrityApp = null
+            },
+            onDismiss = { integrityApp = null },
+        )
+    }
+    val onToggle: (DetachedApp, Boolean) -> Unit = { app, on ->
+        if (on && !Integrity.muted(context) && Integrity.isSensitive(context, app.packageName, app.apk)) integrityApp = app
+        else app.detached = on
+    }
+    val onLongClick: (DetachedApp) -> Unit = { app -> context.openInPlayStore(app.packageName) }
 
     Box {
     Scaffold(
@@ -795,13 +938,13 @@ private fun DetachScreen(
                     IconButton(onClick = { reloadKey++ }) {
                         Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.action_reload))
                     }
-                    if (state is LoadState.Loaded) IconButton(onClick = { showPresets = true }) {
+                    if (state is LoadState.Loaded) IconButton(onClick = { hideKeyboard(); showPresets = true }) {
                         Icon(
                             painterResource(R.drawable.ic_bookmarks),
                             contentDescription = stringResource(R.string.presets)
                         )
                     }
-                    IconButton(onClick = onOpenSettings) {
+                    IconButton(onClick = { hideKeyboard(); onOpenSettings() }) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
                     }
                 },
@@ -824,8 +967,7 @@ private fun DetachScreen(
                         scope.launch {
                             val detached = apps.filter { it.detached }.map { it.packageName }
                             val result = withContext(Dispatchers.IO) {
-                                if (detached.isEmpty()) runShell("$DETACH_BIN reset")
-                                else runShell("$DETACH_BIN detachall ${detached.joinToString(" ")}")
+                                DetachList.write(context.applicationContext, detached, HistorySource.MANUAL)
                             }
                             if (result.ok) applied = detached.toSet()
                             snackbarHostState.showSnackbar(
@@ -884,6 +1026,16 @@ private fun DetachScreen(
                 notices = notices,
                 onNoticeAction = onNoticeAction,
                 onNoticeDismiss = onNoticeDismiss,
+                onToggle = onToggle,
+                onLongClick = onLongClick,
+                onMarkAll = { marked ->
+                    marked.forEach { it.detached = true }
+                    scope.launch {
+                        snackbarHostState.showSnackbar(
+                            resources.getQuantityString(R.plurals.snackbar_marked_all, marked.size, marked.size)
+                        )
+                    }
+                },
             )
         }
     }
@@ -900,7 +1052,7 @@ private fun DetachScreen(
                 val target = applied + packages
                 scope.launch {
                     val result = withContext(Dispatchers.IO) {
-                        runShell("$DETACH_BIN detachall ${target.joinToString(" ")}")
+                        DetachList.write(context.applicationContext, target.toList(), HistorySource.PRESET)
                     }
                     if (result.ok) applied = target
                     snackbarHostState.showSnackbar(
@@ -928,6 +1080,9 @@ private fun AppsList(
     notices: List<ModuleNotice>,
     onNoticeAction: (ModuleNotice) -> Unit,
     onNoticeDismiss: (ModuleNotice) -> Unit,
+    onToggle: (DetachedApp, Boolean) -> Unit,
+    onLongClick: (DetachedApp) -> Unit,
+    onMarkAll: (List<DetachedApp>) -> Unit,
 ) {
     var filters by remember { mutableStateOf(emptySet<AppFilter>()) }
     val search = query.trim()
@@ -966,6 +1121,16 @@ private fun AppsList(
                     filters = if (f in filters) filters - f
                     else filters.filterTo(HashSet()) { it.group != f.group } + f
                 }
+                // apps from outside Play Store are the usual ones to detach: offer them all at once
+                val notDetached = if (AppFilter.NOT_FROM_PLAY in filters) (detachedGroup + otherGroup).filter { !it.detached } else emptyList()
+                AnimatedVisibility(notDetached.isNotEmpty()) {
+                    FilledTonalButton(
+                        onClick = { onMarkAll(notDetached) },
+                        modifier = Modifier.padding(top = 8.dp)
+                    ) {
+                        Text(pluralStringResource(R.plurals.mark_all_not_from_play, notDetached.size, notDetached.size))
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
             }
         }
@@ -979,8 +1144,8 @@ private fun AppsList(
                 )
             }
         }
-        appGroup(R.string.group_detached, detachedGroup, icons)
-        appGroup(if (detachedGroup.isEmpty()) 0 else R.string.group_other, otherGroup, icons)
+        appGroup(R.string.group_detached, detachedGroup, icons, onToggle, onLongClick)
+        appGroup(if (detachedGroup.isEmpty()) 0 else R.string.group_other, otherGroup, icons, onToggle, onLongClick)
     }
 }
 
@@ -1046,6 +1211,8 @@ private fun LazyListScope.appGroup(
     @StringRes title: Int,
     group: List<DetachedApp>,
     icons: AppIcons,
+    onToggle: (DetachedApp, Boolean) -> Unit,
+    onLongClick: (DetachedApp) -> Unit,
 ) {
     if (group.isEmpty()) return
     if (title != 0) {
@@ -1063,6 +1230,8 @@ private fun LazyListScope.appGroup(
             app = app,
             shape = segmentShape(index, group.size),
             icon = icons.of(app),
+            onToggle = onToggle,
+            onLongClick = onLongClick,
             modifier = Modifier.animateItem()
         )
     }
