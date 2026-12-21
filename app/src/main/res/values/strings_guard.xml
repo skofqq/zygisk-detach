@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<!-- Hook check, apps from outside Play Store, automatic detaching, automatic backup, history -->
+<resources>
+    <string name="filter_not_from_play">Not from Play</string>
+    <string name="label_not_from_play">not from Play</string>
+    <string name="action_open_in_play">Open in Play Store</string>
+    <plurals name="mark_all_not_from_play">
+        <item quantity="one">Mark %d app</item>
+        <item quantity="other">Mark all %d apps</item>
+    </plurals>
+
+    <string name="hook_failed_title">The hook in Play Store failed</string>
+    <string name="hook_failed_text">The module couldn\'t patch Play Store, so detached apps can still get updates. The module says: %1$s</string>
+    <string name="hook_missing_title">Play Store runs without the hook</string>
+    <string name="hook_missing_text">The module wasn\'t loaded into Play Store, so detached apps can still get updates. Restart Play Store; if this comes back, check that Zygisk is on and Play Store is not on the denylist.</string>
+    <string name="hook_action_restart">Restart Play Store</string>
+    <string name="hook_restarted">Play Store stopped. Open it once, then come back to check again</string>
+    <string name="hook_working">The hook works in Play Store</string>
+    <string name="hook_store_not_running">Open Play Store to check the hook</string>
+    <string name="hook_list_empty">Hook: the list is empty</string>
+    <string name="hook_unknown">Hook: no recent log, open Play Store again</string>
+
+    <string name="module_conflict_title">Another detach module is on</string>
+    <string name="module_conflict_text">%1$s also detaches apps and may overwrite this list on reboot. Keep one of them on in your root manager.</string>
+
+    <string name="integrity_title">Detach %1$s?</string>
+    <string name="integrity_text">This app checks with Play Store that it\'s genuine (Play Integrity or Play licensing). Once detached, Play Store doesn\'t see it as installed from Play, and it may refuse to start, log in or pay.</string>
+    <string name="integrity_mute">Don\'t warn me again</string>
+    <string name="integrity_detach_anyway">Detach anyway</string>
+
+    <string name="auto_group">Automation</string>
+    <string name="auto_detach">Detach new apps from outside Play</string>
+    <string name="auto_detach_summary">Apps installed from now on by anything but Play Store are detached on their own, with a notification</string>
+    <string name="trusted_stores">Stores to leave alone</string>
+    <string name="trusted_stores_summary">Apps from these stores are not detached automatically</string>
+    <string name="trusted_stores_text">Apps installed by the checked stores are not detached automatically.</string>
+    <string name="auto_detach_channel">Automatic detaching</string>
+    <plurals name="auto_detach_notification">
+        <item quantity="one">Detached %d new app</item>
+        <item quantity="other">Detached %d new apps</item>
+    </plurals>
+
+    <string name="auto_backup">Automatic backup</string>
+    <string name="auto_backup_summary_off">Save the list to a folder after every change</string>
+    <string name="auto_backup_summary_on">After every change, to %1$s</string>
+    <string name="auto_backup_on">The list is now saved to %1$s after every change</string>
+    <string name="auto_backup_failed">Couldn\'t write to %1$s. Turn automatic backup off and on to pick the folder again</string>
+
+    <string name="history_title">History</string>
+    <string name="history_subtitle">Changes to the detach list</string>
+    <string name="history_summary">When and what was detached or attached back</string>
+    <string name="history_empty">No changes yet. Each change to the list will show up here.</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_clear_title">Clear the history?</string>
+    <string name="history_manual">in the app</string>
+    <string name="history_import">import</string>
+    <string name="history_auto">automatically</string>
+    <string name="history_outside">outside the app</string>
+</resources>

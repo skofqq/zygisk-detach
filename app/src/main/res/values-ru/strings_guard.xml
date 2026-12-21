@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="filter_not_from_play">Не из Play</string>
+    <string name="label_not_from_play">не из Play</string>
+    <string name="action_open_in_play">Открыть в Play Store</string>
+    <plurals name="mark_all_not_from_play">
+        <item quantity="one">Отметить %d приложение</item>
+        <item quantity="few">Отметить все %d приложения</item>
+        <item quantity="many">Отметить все %d приложений</item>
+        <item quantity="other">Отметить все %d приложения</item>
+    </plurals>
+
+    <string name="hook_failed_title">Хук в Play Store не сработал</string>
+    <string name="hook_failed_text">Модулю не удалось пропатчить Play Store, поэтому отвязанные приложения всё ещё могут обновляться. Сообщение модуля: %1$s</string>
+    <string name="hook_missing_title">Play Store работает без хука</string>
+    <string name="hook_missing_text">Модуль не загрузился в Play Store, поэтому отвязанные приложения всё ещё могут обновляться. Перезапустите Play Store; если не поможет, проверьте, что Zygisk включён, а Play Store не в списке исключений (DenyList).</string>
+    <string name="hook_action_restart">Перезапустить Play Store</string>
+    <string name="hook_restarted">Play Store остановлен. Откройте его, затем вернитесь сюда для проверки</string>
+    <string name="hook_working">Хук в Play Store работает</string>
+    <string name="hook_store_not_running">Откройте Play Store, чтобы проверить хук</string>
+    <string name="hook_list_empty">Хук: список пуст</string>
+    <string name="hook_unknown">Хук: свежих записей в логе нет, откройте Play Store ещё раз</string>
+
+    <string name="module_conflict_title">Включён ещё один модуль отвязки</string>
+    <string name="module_conflict_text">%1$s тоже отвязывает приложения и может перезаписать этот список после перезагрузки. Оставьте включённым только один из них в root-менеджере.</string>
+
+    <string name="integrity_title">Отвязать %1$s?</string>
+    <string name="integrity_text">Это приложение проверяет через Play Store, что оно подлинное (Play Integrity или лицензия Play). После отвязки Play Store не считает его установленным из Play, и оно может не запуститься, не пустить в аккаунт или не дать оплатить.</string>
+    <string name="integrity_mute">Больше не предупреждать</string>
+    <string name="integrity_detach_anyway">Всё равно отвязать</string>
+
+    <string name="auto_group">Автоматизация</string>
+    <string name="auto_detach">Отвязывать новые не из Play</string>
+    <string name="auto_detach_summary">Приложения, которые с этого момента ставятся не из Play Store, отвязываются сами, с уведомлением</string>
+    <string name="trusted_stores">Магазины-исключения</string>
+    <string name="trusted_stores_summary">Приложения из этих магазинов не отвязываются автоматически</string>
+    <string name="trusted_stores_text">Приложения, установленные отмеченными магазинами, не отвязываются автоматически.</string>
+    <string name="auto_detach_channel">Автоматическая отвязка</string>
+    <plurals name="auto_detach_notification">
+        <item quantity="one">Отвязано %d новое приложение</item>
+        <item quantity="few">Отвязано %d новых приложения</item>
+        <item quantity="many">Отвязано %d новых приложений</item>
+        <item quantity="other">Отвязано %d новых приложения</item>
+    </plurals>
+
+    <string name="auto_backup">Автобэкап</string>
+    <string name="auto_backup_summary_off">Сохранять список в папку после каждого изменения</string>
+    <string name="auto_backup_summary_on">После каждого изменения, в %1$s</string>
+    <string name="auto_backup_on">Теперь список сохраняется в %1$s после каждого изменения</string>
+    <string name="auto_backup_failed">Не удалось записать в %1$s. Выключите и включите автобэкап, чтобы выбрать папку заново</string>
+
+    <string name="history_title">История</string>
+    <string name="history_subtitle">Изменения списка отвязки</string>
+    <string name="history_summary">Когда и что отвязали или вернули</string>
+    <string name="history_empty">Изменений пока нет. Каждое изменение списка появится здесь.</string>
+    <string name="history_clear">Очистить историю</string>
+    <string name="history_clear_title">Очистить историю?</string>
+    <string name="history_manual">в приложении</string>
+    <string name="history_import">импорт</string>
+    <string name="history_auto">автоматически</string>
+    <string name="history_outside">вне приложения</string>
+</resources>

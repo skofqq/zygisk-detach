@@ -1,6 +1,7 @@
 // Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0).
 package com.jhc.detach
 
+import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -56,7 +57,23 @@ sealed class ModuleNotice(
     data object ZygiskOff : ModuleNotice(R.string.module_zygisk_off_title, 0, true)
     data class Outdated(val current: String, val latest: String) :
         ModuleNotice(R.string.module_outdated_title, R.string.module_action_releases, false)
+    /** The module said in the log that hooking Play Store failed. */
+    data class HookFailed(val error: String) :
+        ModuleNotice(R.string.hook_failed_title, R.string.hook_action_restart, true)
+    /** Play Store runs without the hook (Zygisk didn't load the module into it). */
+    data object HookMissing : ModuleNotice(R.string.hook_missing_title, R.string.hook_action_restart, true)
+    /** Other modules that detach apps too and may overwrite the list. */
+    data class Conflict(val modules: List<String>) :
+        ModuleNotice(R.string.module_conflict_title, 0, false)
 }
+
+private val ModuleNotice.slot: String
+    get() = when (this) {
+        is ModuleNotice.Outdated -> "outdated"
+        is ModuleNotice.HookFailed, ModuleNotice.HookMissing -> "hook"
+        is ModuleNotice.Conflict -> "conflict"
+        else -> "problem"
+    }
 
 @Composable
 private fun ModuleNotice.text(): String = when (this) {
@@ -65,6 +82,9 @@ private fun ModuleNotice.text(): String = when (this) {
     ModuleNotice.Removing -> stringResource(R.string.module_removing_text)
     ModuleNotice.ZygiskOff -> stringResource(R.string.module_zygisk_off_text)
     is ModuleNotice.Outdated -> stringResource(R.string.module_outdated_text, latest, current)
+    is ModuleNotice.HookFailed -> stringResource(R.string.hook_failed_text, error)
+    ModuleNotice.HookMissing -> stringResource(R.string.hook_missing_text)
+    is ModuleNotice.Conflict -> stringResource(R.string.module_conflict_text, modules.joinToString(", "))
 }
 
 @Composable
@@ -75,8 +95,8 @@ fun ModuleNotices(
 ) {
     Column {
         // every kind keeps its own slot so a notice animates in and out instead of popping
-        for (kind in listOf("problem", "outdated")) {
-            val notice = notices.firstOrNull { (it is ModuleNotice.Outdated) == (kind == "outdated") }
+        for (kind in listOf("problem", "hook", "conflict", "outdated")) {
+            val notice = notices.firstOrNull { it.slot == kind }
             AnimatedVisibility(
                 visible = notice != null,
                 enter = expandVertically() + fadeIn(),
@@ -120,7 +140,7 @@ private fun NoticeCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f)
                 )
-                if (notice is ModuleNotice.Outdated) {
+                if (notice is ModuleNotice.Outdated || notice is ModuleNotice.Conflict) {
                     IconButton(onClick = { onDismiss(notice) }) {
                         Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.module_action_later))
                     }
@@ -214,4 +234,15 @@ fun RebootDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
             TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
         },
     )
+}
+
+/** Conflicting modules the user already knows about: their notice stays hidden. */
+object ConflictNotice {
+    fun dismissed(context: Context): Set<String> =
+        context.getSharedPreferences("module", Context.MODE_PRIVATE).getStringSet("conflicts_seen", null).orEmpty()
+
+    fun dismiss(context: Context, modules: Set<String>) {
+        context.getSharedPreferences("module", Context.MODE_PRIVATE).edit()
+            .putStringSet("conflicts_seen", modules).apply()
+    }
 }

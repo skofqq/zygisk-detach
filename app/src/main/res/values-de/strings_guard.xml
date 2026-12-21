@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="filter_not_from_play">Nicht aus Play</string>
+    <string name="label_not_from_play">nicht aus Play</string>
+    <string name="action_open_in_play">Im Play Store öffnen</string>
+    <plurals name="mark_all_not_from_play">
+        <item quantity="one">%d App markieren</item>
+        <item quantity="other">Alle %d Apps markieren</item>
+    </plurals>
+
+    <string name="hook_failed_title">Der Hook im Play Store ist fehlgeschlagen</string>
+    <string name="hook_failed_text">Das Modul konnte den Play Store nicht patchen, getrennte Apps können also weiter Updates bekommen. Meldung des Moduls: %1$s</string>
+    <string name="hook_missing_title">Play Store läuft ohne Hook</string>
+    <string name="hook_missing_text">Das Modul wurde nicht in den Play Store geladen, getrennte Apps können also weiter Updates bekommen. Starte den Play Store neu; kommt das wieder, prüfe, ob Zygisk an ist und der Play Store nicht in der DenyList steht.</string>
+    <string name="hook_action_restart">Play Store neu starten</string>
+    <string name="hook_restarted">Play Store gestoppt. Öffne ihn einmal und komm zum Prüfen zurück</string>
+    <string name="hook_working">Der Hook im Play Store funktioniert</string>
+    <string name="hook_store_not_running">Öffne den Play Store, um den Hook zu prüfen</string>
+    <string name="hook_list_empty">Hook: die Liste ist leer</string>
+    <string name="hook_unknown">Hook: kein aktueller Log, öffne den Play Store noch einmal</string>
+
+    <string name="module_conflict_title">Ein weiteres Trenn-Modul ist aktiv</string>
+    <string name="module_conflict_text">%1$s trennt ebenfalls Apps und kann diese Liste beim Neustart überschreiben. Lass im Root-Manager nur eines davon an.</string>
+
+    <string name="integrity_title">%1$s trennen?</string>
+    <string name="integrity_text">Diese App prüft über den Play Store, ob sie echt ist (Play Integrity oder Play-Lizenz). Getrennt sieht der Play Store sie nicht mehr als aus Play installiert, und sie startet, meldet an oder bezahlt womöglich nicht mehr.</string>
+    <string name="integrity_mute">Nicht mehr warnen</string>
+    <string name="integrity_detach_anyway">Trotzdem trennen</string>
+
+    <string name="auto_group">Automatisierung</string>
+    <string name="auto_detach">Neue Apps außerhalb von Play trennen</string>
+    <string name="auto_detach_summary">Apps, die ab jetzt nicht aus dem Play Store installiert werden, werden von selbst getrennt, mit Benachrichtigung</string>
+    <string name="trusted_stores">Ausgenommene Stores</string>
+    <string name="trusted_stores_summary">Apps aus diesen Stores werden nicht automatisch getrennt</string>
+    <string name="trusted_stores_text">Apps, die von den markierten Stores installiert wurden, werden nicht automatisch getrennt.</string>
+    <string name="auto_detach_channel">Automatisches Trennen</string>
+    <plurals name="auto_detach_notification">
+        <item quantity="one">%d neue App getrennt</item>
+        <item quantity="other">%d neue Apps getrennt</item>
+    </plurals>
+
+    <string name="auto_backup">Automatische Sicherung</string>
+    <string name="auto_backup_summary_off">Die Liste nach jeder Änderung in einem Ordner speichern</string>
+    <string name="auto_backup_summary_on">Nach jeder Änderung, in %1$s</string>
+    <string name="auto_backup_on">Die Liste wird jetzt nach jeder Änderung in %1$s gespeichert</string>
+    <string name="auto_backup_failed">Konnte nicht in %1$s schreiben. Schalte die Sicherung aus und wieder an, um den Ordner neu zu wählen</string>
+
+    <string name="history_title">Verlauf</string>
+    <string name="history_subtitle">Änderungen an der Trennliste</string>
+    <string name="history_summary">Wann was getrennt oder wieder verbunden wurde</string>
+    <string name="history_empty">Noch keine Änderungen. Jede Änderung an der Liste erscheint hier.</string>
+    <string name="history_clear">Verlauf löschen</string>
+    <string name="history_clear_title">Verlauf löschen?</string>
+    <string name="history_manual">in der App</string>
+    <string name="history_import">Import</string>
+    <string name="history_auto">automatisch</string>
+    <string name="history_outside">außerhalb der App</string>
+</resources>

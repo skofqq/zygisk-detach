@@ -1,9 +1,12 @@
 package com.jhc.detach
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import androidx.core.app.NotificationManagerCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -70,7 +73,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.SwitchDefaults
@@ -102,6 +108,8 @@ private class SettingsItem(
     @StringRes val title: Int,
     val summary: String,
     val progress: Float? = null,
+    /** Shown as a switch when set. */
+    val checked: Boolean? = null,
     val onClick: () -> Unit,
 )
 
@@ -115,6 +123,18 @@ internal fun Context.openUri(uri: String): Boolean = try {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onListImported: () -> Unit) {
+    var showHistory by rememberSaveable { mutableStateOf(false) }
+    Box {
+        SettingsContent(onBack, onListImported, onOpenHistory = { showHistory = true })
+        OverlayPage(visible = showHistory, onBack = { showHistory = false }) {
+            HistoryScreen(onBack = { showHistory = false })
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SettingsContent(onBack: () -> Unit, onListImported: () -> Unit, onOpenHistory: () -> Unit) {
     val context = LocalContext.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -151,6 +171,22 @@ fun SettingsScreen(onBack: () -> Unit, onListImported: () -> Unit) {
             showBackupResult(result)
         }
     }
+    // automatic backup into a folder picked once
+    var autoBackupFolder by remember { mutableStateOf(AutoBackup.folderName(context)) }
+    val folderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) scope.launch {
+            withContext(Dispatchers.IO) { AutoBackup.enable(context, uri) }
+            autoBackupFolder = AutoBackup.folderName(context)
+            snackbarHostState.showSnackbar(
+                context.getString(
+                    if (AutoBackup.failed(context)) R.string.auto_backup_failed else R.string.auto_backup_on,
+                    autoBackupFolder.orEmpty()
+                )
+            )
+        }
+    }
     val backup = listOf(
         SettingsItem(
             ImageVector.vectorResource(R.drawable.ic_upload),
@@ -167,7 +203,55 @@ fun SettingsScreen(onBack: () -> Unit, onListImported: () -> Unit) {
             R.string.backup_import,
             stringResource(R.string.backup_import_summary)
         ) { importLauncher.launch(arrayOf("text/*", "application/octet-stream")) },
+        SettingsItem(
+            ImageVector.vectorResource(R.drawable.ic_description),
+            R.string.auto_backup,
+            autoBackupFolder?.let {
+                if (AutoBackup.failed(context)) stringResource(R.string.auto_backup_failed, it)
+                else stringResource(R.string.auto_backup_summary_on, it)
+            } ?: stringResource(R.string.auto_backup_summary_off),
+            checked = autoBackupFolder != null,
+        ) {
+            if (autoBackupFolder == null) folderLauncher.launch(null)
+            else {
+                AutoBackup.disable(context)
+                autoBackupFolder = null
+            }
+        },
+        SettingsItem(
+            ImageVector.vectorResource(R.drawable.ic_history),
+            R.string.history_title,
+            stringResource(R.string.history_summary),
+            onClick = onOpenHistory,
+        ),
     )
+
+    // detaching new apps from outside Play Store in the background
+    var autoDetach by remember { mutableStateOf(AutoDetach.enabled(context)) }
+    var showTrusted by remember { mutableStateOf(false) }
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
+    if (showTrusted) TrustedStoresDialog(onDismiss = { showTrusted = false })
+    val automation = buildList {
+        add(SettingsItem(
+            ImageVector.vectorResource(R.drawable.ic_apps),
+            R.string.auto_detach,
+            stringResource(R.string.auto_detach_summary),
+            checked = autoDetach,
+        ) {
+            autoDetach = !autoDetach
+            AutoDetach.setEnabled(context, autoDetach)
+            if (autoDetach && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                !NotificationManagerCompat.from(context).areNotificationsEnabled()
+            ) notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        })
+        if (autoDetach) add(SettingsItem(
+            ImageVector.vectorResource(R.drawable.ic_verified),
+            R.string.trusted_stores,
+            stringResource(R.string.trusted_stores_summary),
+        ) { showTrusted = true })
+    }
 
     val update = Updater.state
     var showUpdateDialog by rememberSaveable { mutableStateOf(false) }
@@ -246,12 +330,20 @@ fun SettingsScreen(onBack: () -> Unit, onListImported: () -> Unit) {
         ) { context.openUri(ORIGINAL_URL) },
     )
 
-    // what the hero card says about the module; read once, off the main thread
+    // what the hero card says about the module and its hook; read once, off the main thread
     var module by remember { mutableStateOf<ModuleStatus?>(null) }
+    var hook by remember { mutableStateOf<HookState?>(null) }
     LaunchedEffect(Unit) {
         module = withContext(Dispatchers.IO) {
             try {
                 ModuleStatus.read()
+            } catch (_: Exception) {
+                null
+            }
+        }
+        if (module?.installed == true) hook = withContext(Dispatchers.IO) {
+            try {
+                HookCheck.check(listEmpty = DetachList.read().isNullOrEmpty())
             } catch (_: Exception) {
                 null
             }
@@ -290,9 +382,11 @@ fun SettingsScreen(onBack: () -> Unit, onListImported: () -> Unit) {
                 HeroCard(
                     version = version,
                     module = module,
+                    hook = hook,
                 )
             }
             appearanceGroup()
+            settingsGroup(R.string.auto_group, automation)
             settingsGroup(R.string.backup_group, backup)
             settingsGroup(R.string.settings_updates, updates)
             settingsGroup(R.string.settings_about, about)
@@ -317,6 +411,7 @@ fun SettingsScreen(onBack: () -> Unit, onListImported: () -> Unit) {
 private fun HeroCard(
     version: String,
     module: ModuleStatus?,
+    hook: HookState?,
 ) {
     val context = LocalContext.current
     val icon = remember {
@@ -360,35 +455,41 @@ private fun HeroCard(
                     stringResource(R.string.settings_module_off, module.version.orEmpty()) to false
                 else -> stringResource(R.string.settings_module_active, module.version.orEmpty()) to true
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 16.dp)
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.6f),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Box(
-                            Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (moduleOk) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.error
-                                )
-                        )
-                        Text(
-                            moduleText,
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
-                    }
-                }
+            // the hook line only makes sense while the module itself is fine
+            val hookLine = if (module == null || !moduleOk || !module.installed) null else when (hook) {
+                null -> null
+                HookState.Working -> stringResource(R.string.hook_working) to true
+                is HookState.Failed -> stringResource(R.string.hook_failed_title) to false
+                HookState.NotLoaded -> stringResource(R.string.hook_missing_title) to false
+                HookState.StoreNotRunning -> stringResource(R.string.hook_store_not_running) to true
+                HookState.ListEmpty -> stringResource(R.string.hook_list_empty) to true
+                HookState.Unknown -> stringResource(R.string.hook_unknown) to true
             }
+            StatusPill(moduleText, moduleOk, Modifier.padding(top = 16.dp))
+            if (hookLine != null) StatusPill(hookLine.first, hookLine.second, Modifier.padding(top = 8.dp))
+        }
+    }
+}
+
+/** A dot and a line of status: the module, the hook. */
+@Composable
+private fun StatusPill(text: String, ok: Boolean, modifier: Modifier = Modifier) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.6f),
+        modifier = modifier,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+            )
+            Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
         }
     }
 }
@@ -543,11 +644,34 @@ private fun LazyListScope.settingsGroup(@StringRes title: Int, items: List<Setti
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = item.onClick)
+                .then(
+                    if (item.checked != null) Modifier.toggleable(
+                        value = item.checked,
+                        role = Role.Switch,
+                        onValueChange = { item.onClick() }
+                    ) else Modifier.clickable(onClick = item.onClick)
+                )
         ) {
             ListItem(
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 leadingContent = { RowIcon(item.icon) },
+                trailingContent = item.checked?.let { checked ->
+                    {
+                        Switch(
+                            checked = checked,
+                            onCheckedChange = null,
+                            thumbContent = if (checked) {
+                                {
+                                    Icon(
+                                        Icons.Filled.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(SwitchDefaults.IconSize)
+                                    )
+                                }
+                            } else null
+                        )
+                    }
+                },
                 headlineContent = { Text(stringResource(item.title)) },
                 supportingContent = {
                     Column {
@@ -564,4 +688,68 @@ private fun LazyListScope.settingsGroup(@StringRes title: Int, items: List<Setti
             )
         }
     }
+}
+
+/**
+ * Apps from these installers are not detached automatically. Offers the installers of the apps on
+ * this device, plus the default ones.
+ */
+@Composable
+private fun TrustedStoresDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val installers = remember {
+        val pm = context.packageManager
+        val found = pm.getInstalledApplications(0)
+            .filter { it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0 }
+            .mapNotNull { pm.installerOf(it.packageName) }
+        (found + AutoDetach.DEFAULT_TRUSTED.filter { it == PLAY_STORE || it in found })
+            .distinct()
+            .filter { it != context.packageName }
+            .map { it to context.appLabel(it) }
+            .sortedWith(compareBy({ it.first != PLAY_STORE }, { it.second.lowercase() }))
+    }
+    var trusted by remember { mutableStateOf(AutoDetach.trusted(context)) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.trusted_stores)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.trusted_stores_text), modifier = Modifier.padding(bottom = 8.dp))
+                LazyColumn {
+                    itemsIndexed(installers, key = { _, it -> it.first }) { _, (pkg, label) ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .toggleable(
+                                    value = pkg in trusted,
+                                    role = Role.Checkbox,
+                                    onValueChange = { trusted = if (it) trusted + pkg else trusted - pkg }
+                                )
+                                .padding(vertical = 8.dp)
+                        ) {
+                            Checkbox(checked = pkg in trusted, onCheckedChange = null)
+                            Column(Modifier.padding(start = 12.dp)) {
+                                Text(label, style = MaterialTheme.typography.bodyLarge)
+                                if (label != pkg) Text(
+                                    pkg,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                AutoDetach.setTrusted(context, trusted)
+                onDismiss()
+            }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
 }

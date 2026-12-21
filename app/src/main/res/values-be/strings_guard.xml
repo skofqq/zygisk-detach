@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="filter_not_from_play">Не з Play</string>
+    <string name="label_not_from_play">не з Play</string>
+    <string name="action_open_in_play">Адкрыць у Play Store</string>
+    <plurals name="mark_all_not_from_play">
+        <item quantity="one">Пазначыць %d праграму</item>
+        <item quantity="few">Пазначыць усе %d праграмы</item>
+        <item quantity="many">Пазначыць усе %d праграм</item>
+        <item quantity="other">Пазначыць усе %d праграмы</item>
+    </plurals>
+
+    <string name="hook_failed_title">Хук у Play Store не спрацаваў</string>
+    <string name="hook_failed_text">Модулю не ўдалося прапатчыць Play Store, таму адвязаныя праграмы ўсё яшчэ могуць абнаўляцца. Паведамленне модуля: %1$s</string>
+    <string name="hook_missing_title">Play Store працуе без хука</string>
+    <string name="hook_missing_text">Модуль не загрузіўся ў Play Store, таму адвязаныя праграмы ўсё яшчэ могуць абнаўляцца. Перазапусціце Play Store; калі не дапаможа, праверце, што Zygisk уключаны, а Play Store не ў спісе выключэнняў (DenyList).</string>
+    <string name="hook_action_restart">Перазапусціць Play Store</string>
+    <string name="hook_restarted">Play Store спынены. Адкрыйце яго, потым вярніцеся сюды для праверкі</string>
+    <string name="hook_working">Хук у Play Store працуе</string>
+    <string name="hook_store_not_running">Адкрыйце Play Store, каб праверыць хук</string>
+    <string name="hook_list_empty">Хук: спіс пусты</string>
+    <string name="hook_unknown">Хук: свежых запісаў у логу няма, адкрыйце Play Store яшчэ раз</string>
+
+    <string name="module_conflict_title">Уключаны яшчэ адзін модуль адвязкі</string>
+    <string name="module_conflict_text">%1$s таксама адвязвае праграмы і можа перазапісаць гэты спіс пасля перазагрузкі. Пакіньце ўключаным толькі адзін з іх у root-мэнэджары.</string>
+
+    <string name="integrity_title">Адвязаць %1$s?</string>
+    <string name="integrity_text">Гэта праграма правярае праз Play Store, што яна сапраўдная (Play Integrity або ліцэнзія Play). Пасля адвязкі Play Store не лічыць яе ўсталяванай з Play, і яна можа не запусціцца, не пусціць у акаўнт або не даць аплаціць.</string>
+    <string name="integrity_mute">Больш не папярэджваць</string>
+    <string name="integrity_detach_anyway">Усё роўна адвязаць</string>
+
+    <string name="auto_group">Аўтаматызацыя</string>
+    <string name="auto_detach">Адвязваць новыя не з Play</string>
+    <string name="auto_detach_summary">Праграмы, якія з гэтага моманту ўсталёўваюцца не з Play Store, адвязваюцца самі, з апавяшчэннем</string>
+    <string name="trusted_stores">Крамы-выключэнні</string>
+    <string name="trusted_stores_summary">Праграмы з гэтых крам не адвязваюцца аўтаматычна</string>
+    <string name="trusted_stores_text">Праграмы, усталяваныя пазначанымі крамамі, не адвязваюцца аўтаматычна.</string>
+    <string name="auto_detach_channel">Аўтаматычная адвязка</string>
+    <plurals name="auto_detach_notification">
+        <item quantity="one">Адвязана %d новая праграма</item>
+        <item quantity="few">Адвязана %d новыя праграмы</item>
+        <item quantity="many">Адвязана %d новых праграм</item>
+        <item quantity="other">Адвязана %d новай праграмы</item>
+    </plurals>
+
+    <string name="auto_backup">Аўтабэкап</string>
+    <string name="auto_backup_summary_off">Захоўваць спіс у папку пасля кожнай змены</string>
+    <string name="auto_backup_summary_on">Пасля кожнай змены, у %1$s</string>
+    <string name="auto_backup_on">Цяпер спіс захоўваецца ў %1$s пасля кожнай змены</string>
+    <string name="auto_backup_failed">Не ўдалося запісаць у %1$s. Выключыце і ўключыце аўтабэкап, каб выбраць папку зноў</string>
+
+    <string name="history_title">Гісторыя</string>
+    <string name="history_subtitle">Змены спісу адвязкі</string>
+    <string name="history_summary">Калі і што адвязалі або вярнулі</string>
+    <string name="history_empty">Змен пакуль няма. Кожная змена спісу з’явіцца тут.</string>
+    <string name="history_clear">Ачысціць гісторыю</string>
+    <string name="history_clear_title">Ачысціць гісторыю?</string>
+    <string name="history_manual">у праграме</string>
+    <string name="history_import">імпарт</string>
+    <string name="history_auto">аўтаматычна</string>
+    <string name="history_outside">па-за праграмай</string>
+</resources>

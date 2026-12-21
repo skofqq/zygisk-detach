@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="filter_not_from_play">Non da Play</string>
+    <string name="label_not_from_play">non da Play</string>
+    <string name="action_open_in_play">Apri nel Play Store</string>
+    <plurals name="mark_all_not_from_play">
+        <item quantity="one">Segna %d app</item>
+        <item quantity="many">Segna tutte le %d app</item>
+        <item quantity="other">Segna tutte le %d app</item>
+    </plurals>
+
+    <string name="hook_failed_title">L\'hook nel Play Store non è riuscito</string>
+    <string name="hook_failed_text">Il modulo non è riuscito a patchare il Play Store, quindi le app scollegate possono ancora aggiornarsi. Il modulo dice: %1$s</string>
+    <string name="hook_missing_title">Il Play Store gira senza hook</string>
+    <string name="hook_missing_text">Il modulo non è stato caricato nel Play Store, quindi le app scollegate possono ancora aggiornarsi. Riavvia il Play Store; se succede di nuovo, controlla che Zygisk sia attivo e che il Play Store non sia nella DenyList.</string>
+    <string name="hook_action_restart">Riavvia Play Store</string>
+    <string name="hook_restarted">Play Store fermato. Aprilo una volta e torna qui per controllare</string>
+    <string name="hook_working">L\'hook nel Play Store funziona</string>
+    <string name="hook_store_not_running">Apri il Play Store per controllare l\'hook</string>
+    <string name="hook_list_empty">Hook: la lista è vuota</string>
+    <string name="hook_unknown">Hook: nessun log recente, apri di nuovo il Play Store</string>
+
+    <string name="module_conflict_title">È attivo un altro modulo di scollegamento</string>
+    <string name="module_conflict_text">Anche %1$s scollega le app e può sovrascrivere questa lista al riavvio. Lasciane attivo solo uno nel root manager.</string>
+
+    <string name="integrity_title">Scollegare %1$s?</string>
+    <string name="integrity_text">Questa app verifica tramite il Play Store di essere autentica (Play Integrity o licenza Play). Una volta scollegata, il Play Store non la vede più come installata da Play e potrebbe non avviarsi, non fare l\'accesso o non permettere pagamenti.</string>
+    <string name="integrity_mute">Non avvisarmi più</string>
+    <string name="integrity_detach_anyway">Scollega comunque</string>
+
+    <string name="auto_group">Automazione</string>
+    <string name="auto_detach">Scollega le nuove app non da Play</string>
+    <string name="auto_detach_summary">Le app installate da ora in poi fuori dal Play Store vengono scollegate da sole, con una notifica</string>
+    <string name="trusted_stores">Store esclusi</string>
+    <string name="trusted_stores_summary">Le app di questi store non vengono scollegate automaticamente</string>
+    <string name="trusted_stores_text">Le app installate dagli store selezionati non vengono scollegate automaticamente.</string>
+    <string name="auto_detach_channel">Scollegamento automatico</string>
+    <plurals name="auto_detach_notification">
+        <item quantity="one">%d nuova app scollegata</item>
+        <item quantity="many">%d nuove app scollegate</item>
+        <item quantity="other">%d nuove app scollegate</item>
+    </plurals>
+
+    <string name="auto_backup">Backup automatico</string>
+    <string name="auto_backup_summary_off">Salva la lista in una cartella dopo ogni modifica</string>
+    <string name="auto_backup_summary_on">Dopo ogni modifica, in %1$s</string>
+    <string name="auto_backup_on">Ora la lista viene salvata in %1$s dopo ogni modifica</string>
+    <string name="auto_backup_failed">Impossibile scrivere in %1$s. Disattiva e riattiva il backup automatico per scegliere di nuovo la cartella</string>
+
+    <string name="history_title">Cronologia</string>
+    <string name="history_subtitle">Modifiche alla lista di scollegamento</string>
+    <string name="history_summary">Quando e cosa è stato scollegato o ricollegato</string>
+    <string name="history_empty">Ancora nessuna modifica. Ogni modifica alla lista apparirà qui.</string>
+    <string name="history_clear">Cancella cronologia</string>
+    <string name="history_clear_title">Cancellare la cronologia?</string>
+    <string name="history_manual">nell\'app</string>
+    <string name="history_import">importazione</string>
+    <string name="history_auto">automaticamente</string>
+    <string name="history_outside">fuori dall\'app</string>
+</resources>

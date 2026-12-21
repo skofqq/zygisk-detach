@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="filter_not_from_play">No de Play</string>
+    <string name="label_not_from_play">no de Play</string>
+    <string name="action_open_in_play">Abrir en Play Store</string>
+    <plurals name="mark_all_not_from_play">
+        <item quantity="one">Marcar %d app</item>
+        <item quantity="many">Marcar las %d apps</item>
+        <item quantity="other">Marcar las %d apps</item>
+    </plurals>
+
+    <string name="hook_failed_title">El hook en Play Store falló</string>
+    <string name="hook_failed_text">El módulo no pudo parchear Play Store, así que las apps desvinculadas aún pueden actualizarse. El módulo dice: %1$s</string>
+    <string name="hook_missing_title">Play Store funciona sin el hook</string>
+    <string name="hook_missing_text">El módulo no se cargó en Play Store, así que las apps desvinculadas aún pueden actualizarse. Reinicia Play Store; si vuelve a pasar, comprueba que Zygisk está activado y que Play Store no está en la DenyList.</string>
+    <string name="hook_action_restart">Reiniciar Play Store</string>
+    <string name="hook_restarted">Play Store detenido. Ábrelo una vez y vuelve para comprobarlo</string>
+    <string name="hook_working">El hook funciona en Play Store</string>
+    <string name="hook_store_not_running">Abre Play Store para comprobar el hook</string>
+    <string name="hook_list_empty">Hook: la lista está vacía</string>
+    <string name="hook_unknown">Hook: no hay registro reciente, abre Play Store otra vez</string>
+
+    <string name="module_conflict_title">Hay otro módulo de desvinculación activo</string>
+    <string name="module_conflict_text">%1$s también desvincula apps y puede sobrescribir esta lista al reiniciar. Deja solo uno de ellos activo en tu gestor root.</string>
+
+    <string name="integrity_title">¿Desvincular %1$s?</string>
+    <string name="integrity_text">Esta app comprueba con Play Store que es auténtica (Play Integrity o licencia de Play). Al desvincularla, Play Store deja de verla como instalada desde Play y puede que no abra, no inicie sesión o no permita pagar.</string>
+    <string name="integrity_mute">No volver a avisar</string>
+    <string name="integrity_detach_anyway">Desvincular igualmente</string>
+
+    <string name="auto_group">Automatización</string>
+    <string name="auto_detach">Desvincular apps nuevas de fuera de Play</string>
+    <string name="auto_detach_summary">Las apps que se instalen a partir de ahora desde fuera de Play Store se desvinculan solas, con una notificación</string>
+    <string name="trusted_stores">Tiendas excluidas</string>
+    <string name="trusted_stores_summary">Las apps de estas tiendas no se desvinculan automáticamente</string>
+    <string name="trusted_stores_text">Las apps instaladas por las tiendas marcadas no se desvinculan automáticamente.</string>
+    <string name="auto_detach_channel">Desvinculación automática</string>
+    <plurals name="auto_detach_notification">
+        <item quantity="one">%d app nueva desvinculada</item>
+        <item quantity="many">%d apps nuevas desvinculadas</item>
+        <item quantity="other">%d apps nuevas desvinculadas</item>
+    </plurals>
+
+    <string name="auto_backup">Copia automática</string>
+    <string name="auto_backup_summary_off">Guardar la lista en una carpeta tras cada cambio</string>
+    <string name="auto_backup_summary_on">Tras cada cambio, en %1$s</string>
+    <string name="auto_backup_on">Ahora la lista se guarda en %1$s tras cada cambio</string>
+    <string name="auto_backup_failed">No se pudo escribir en %1$s. Desactiva y activa la copia automática para elegir la carpeta otra vez</string>
+
+    <string name="history_title">Historial</string>
+    <string name="history_subtitle">Cambios en la lista de desvinculación</string>
+    <string name="history_summary">Cuándo y qué se desvinculó o se volvió a vincular</string>
+    <string name="history_empty">Aún no hay cambios. Cada cambio en la lista aparecerá aquí.</string>
+    <string name="history_clear">Borrar historial</string>
+    <string name="history_clear_title">¿Borrar el historial?</string>
+    <string name="history_manual">en la app</string>
+    <string name="history_import">importación</string>
+    <string name="history_auto">automáticamente</string>
+    <string name="history_outside">fuera de la app</string>
+</resources>
