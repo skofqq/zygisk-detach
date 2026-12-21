@@ -93,6 +93,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -113,6 +114,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -129,6 +131,7 @@ import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 internal const val DETACH_BIN = "$MODULE_DIR/detach"
 
@@ -148,18 +151,36 @@ class DetachedApp(
     var otherProfile = false
 }
 
-/** App icons, loaded once and shared by the list and the presets. */
-class AppIcons(private val packageManager: PackageManager, val uninstalled: ImageBitmap) {
-    private val cache = HashMap<String, ImageBitmap>()
+/**
+ * App icons, loaded once and shared by the list and the presets. They are decoded in the background
+ * by [preload] right after the list loads, so scrolling doesn't decode them on the main thread,
+ * and at the size they are drawn at rather than the drawable's own (often 3-4 times larger).
+ */
+class AppIcons(
+    private val packageManager: PackageManager,
+    val uninstalled: ImageBitmap,
+    /** Edge of the decoded icon, in pixels: the largest size it is drawn at. */
+    private val sizePx: Int,
+) {
+    // filled from a background thread while the list may already read it
+    private val cache = ConcurrentHashMap<String, ImageBitmap>()
 
-    fun of(app: DetachedApp): ImageBitmap = app.profileIcon ?: cache.getOrPut(app.packageName) {
+    fun of(app: DetachedApp): ImageBitmap = app.profileIcon ?: cache.getOrPut(app.packageName) { load(app) }
+
+    /** Decodes every icon not cached yet; call off the main thread. */
+    fun preload(apps: List<DetachedApp>) {
+        for (app in apps) {
+            if (app.profileIcon == null && app.packageName !in cache) cache.putIfAbsent(app.packageName, load(app))
+        }
+    }
+
+    private fun load(app: DetachedApp): ImageBitmap =
         if (!app.installed) uninstalled
         else try {
-            packageManager.getApplicationIcon(app.packageName).toBitmap().asImageBitmap()
+            packageManager.getApplicationIcon(app.packageName).toBitmap(sizePx, sizePx).asImageBitmap()
         } catch (_: Exception) {
             uninstalled
         }
-    }
 }
 
 /** Main sections, switched from the bottom bar. */
@@ -320,7 +341,8 @@ private fun AppRow(
             leadingContent = {
                 // Expressive shape container: a "cookie" for detached apps, a circle otherwise
                 val iconShape = if (app.detached) MaterialShapes.Cookie9Sided.toShape()
-                else MaterialShapes.Circle.toShape()
+                // CircleShape, not MaterialShapes.Circle: a rounded rect clips far cheaper than a path
+                else CircleShape
                 val rotation by animateFloatAsState(
                     if (app.detached) 40f else 0f,
                     animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
@@ -446,9 +468,11 @@ private fun BottomBar(
     onQueryChange: (String) -> Unit,
     onSearchOpen: () -> Unit,
     onSearchClose: () -> Unit,
-    pendingChanges: Int,
+    /** Read only here, so flipping a switch recomposes the bar and not the whole screen. */
+    pendingChanges: () -> Int,
     onDetach: () -> Unit,
 ) {
+    val pending = pendingChanges()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -499,12 +523,12 @@ private fun BottomBar(
         }
         // only offered when there is something to apply
         AnimatedVisibility(
-            visible = pendingChanges > 0,
+            visible = pending > 0,
             enter = scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeIn(),
             exit = scaleOut(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut()
         ) {
             BadgedBox(
-                badge = { Badge { Text("$pendingChanges") } }
+                badge = { Badge { Text("$pending") } }
             ) {
                 FloatingActionButton(
                     onClick = onDetach,
@@ -742,6 +766,11 @@ private fun DetachScreen(
             }
         }
     }
+    // icons decoded in the background, so the first scroll through the list doesn't stutter
+    LaunchedEffect(state) {
+        val loaded = state as? LoadState.Loaded ?: return@LaunchedEffect
+        withContext(Dispatchers.Default) { icons.preload(loaded.apps) }
+    }
     // what the module actually has detached; pending switch changes don't count until applied
     var applied by remember { mutableStateOf(emptySet<String>()) }
     LaunchedEffect(state) {
@@ -790,7 +819,7 @@ private fun DetachScreen(
                     onQueryChange = { query = it },
                     onSearchOpen = { searching = true },
                     onSearchClose = closeSearch,
-                    pendingChanges = apps.count { it.detached != (it.packageName in applied) },
+                    pendingChanges = { apps.count { it.detached != (it.packageName in applied) } },
                     onDetach = {
                         scope.launch {
                             val detached = apps.filter { it.detached }.map { it.packageName }
@@ -893,14 +922,20 @@ private fun AppsList(
     var filters by remember { mutableStateOf(emptySet<AppFilter>()) }
     val search = query.trim()
 
-    val shown = apps.filter { app ->
-        source.matches(app) && filters.all { it.matches(app) } && (search.isEmpty() ||
-                app.packageName.contains(search, ignoreCase = true) ||
-                app.label.contains(search, ignoreCase = true))
-    }
+    // Worked out again only when an input changes (or a switch, with the Detached filter on), not
+    // on every recomposition of the list: it goes through every installed app.
     // Detached apps always go first, as their own group. Grouping follows the applied state so
     // rows don't jump around while switches are being flipped.
-    val (detachedGroup, otherGroup) = shown.partition { it.packageName in applied }
+    val groups by remember(apps, source, filters, search, applied) {
+        derivedStateOf {
+            apps.filter { app ->
+                source.matches(app) && filters.all { it.matches(app) } && (search.isEmpty() ||
+                        app.packageName.contains(search, ignoreCase = true) ||
+                        app.label.contains(search, ignoreCase = true))
+            }.partition { it.packageName in applied }
+        }
+    }
+    val (detachedGroup, otherGroup) = groups
 
     LazyColumn(
         state = listState,
@@ -924,7 +959,7 @@ private fun AppsList(
                 Spacer(Modifier.height(8.dp))
             }
         }
-        if (shown.isEmpty()) {
+        if (detachedGroup.isEmpty() && otherGroup.isEmpty()) {
             item(key = "empty") {
                 Text(
                     stringResource(R.string.no_apps),
@@ -975,7 +1010,8 @@ class MainActivity : ComponentActivity() {
             ZygiskdetachTheme(darkTheme = dark) {
                 var showSettings by rememberSaveable { mutableStateOf(false) }
                 var listImports by remember { mutableIntStateOf(0) }
-                val icons = remember { AppIcons(packageManager, uninstalledIcon) }
+                val iconPx = with(LocalDensity.current) { 40.dp.roundToPx() }
+                val icons = remember { AppIcons(packageManager, uninstalledIcon, iconPx) }
                 Box {
                     DetachScreen(
                         packageManager,
