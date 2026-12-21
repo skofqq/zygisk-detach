@@ -1,0 +1,26 @@
+{
+  "format": "zygisk-detach-presets",
+  "version": 1,
+  "name": "Example list",
+  "description": "A sample subscription: shows the file format",
+  "presets": [
+    {
+      "name": "Patched music",
+      "description": "Music apps that are often patched",
+      "packages": [
+        "com.google.android.apps.youtube.music",
+        "com.spotify.music",
+        "com.soundcloud.android"
+      ]
+    },
+    {
+      "name": "Google tools",
+      "packages": [
+        "com.google.android.apps.photos",
+        "com.google.android.apps.recorder",
+        "com.android.chrome",
+        "com.google.android.calculator"
+      ]
+    }
+  ]
+}
