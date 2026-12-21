@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="settings_liquid_glass">Сұйық шыны</string>
+    <string name="settings_liquid_glass_summary">Мөлдір, бұлдыр панельдер мен түймелер</string>
+    <string name="settings_liquid_glass_summary_legacy">Мөлдір панельдер мен түймелер (бұлдырлау Android 13-тен)</string>
+</resources>

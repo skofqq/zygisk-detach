@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="settings_liquid_glass">Vetro liquido</string>
+    <string name="settings_liquid_glass_summary">Barre e pulsanti traslucidi e sfocati</string>
+    <string name="settings_liquid_glass_summary_legacy">Barre e pulsanti traslucidi (la sfocatura richiede Android 13)</string>
+</resources>
