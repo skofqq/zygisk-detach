@@ -40,12 +40,52 @@ object AutoDetach {
     private const val CHANNEL = "auto_detach"
     private const val NOTIFICATION_ID = 4201
 
+    /** Popular app stores by installer package, with the names people know them by. */
+    val KNOWN_STORES: Map<String, String> = linkedMapOf(
+        PLAY_STORE to "Google Play",
+        "com.aurora.store" to "Aurora Store",
+        "com.aurora.store.nightly" to "Aurora Store Nightly",
+        "ru.vk.store" to "RuStore",
+        "com.sec.android.app.samsungapps" to "Galaxy Store",
+        "com.huawei.appmarket" to "AppGallery",
+        "com.xiaomi.mipicks" to "GetApps",
+        "com.xiaomi.market" to "Xiaomi Market",
+        "com.heytap.market" to "App Market (OPPO)",
+        "com.oppo.market" to "App Market (OPPO)",
+        "com.bbk.appstore" to "V-Appstore (vivo)",
+        "com.amazon.venezia" to "Amazon Appstore",
+        "com.uptodown" to "Uptodown",
+        "com.apkpure.aegon" to "APKPure",
+        "com.sec.android.app.samsungapps.beta" to "Galaxy Store Beta",
+        "org.fdroid.fdroid" to "F-Droid",
+        "org.fdroid.basic" to "F-Droid Basic",
+        "com.looker.droidify" to "Droid-ify",
+        "com.machiav3lli.fdroid" to "Neo Store",
+        "app.accrescent.client" to "Accrescent",
+        "dev.imranr.obtainium" to "Obtainium",
+        "dev.imranr.obtainium.fdroid" to "Obtainium",
+    )
+
     /**
-     * Installers whose apps are left alone by default: Play Store itself and Aurora Store, which
-     * installs the same builds from Play. Everything else (RuStore, F-Droid, a file manager, ReVanced
-     * Manager, adb) counts as "not from Play".
+     * Installers whose apps are left alone by default: the official stores. Their builds are the
+     * same ones Play has, or are signed differently so Play can't replace them anyway. Apps from
+     * Obtainium, APK sites, a file manager, ReVanced or Morphe Manager, or adb count as "not from Play"
+     * and get detached: those are usually patched builds.
      */
-    val DEFAULT_TRUSTED = setOf(PLAY_STORE, "com.aurora.store", "com.aurora.store.nightly")
+    val DEFAULT_TRUSTED = setOf(
+        PLAY_STORE, "com.aurora.store", "com.aurora.store.nightly", "ru.vk.store",
+        "com.sec.android.app.samsungapps", "com.sec.android.app.samsungapps.beta", "com.huawei.appmarket",
+        "com.xiaomi.mipicks", "com.xiaomi.market", "com.heytap.market", "com.oppo.market", "com.bbk.appstore",
+        "com.amazon.venezia", "org.fdroid.fdroid", "org.fdroid.basic", "com.looker.droidify",
+        "com.machiav3lli.fdroid", "app.accrescent.client",
+    )
+
+    /** Installers that put the very builds from Play on the device: Play Store and its clients. */
+    val PLAY_BUILDS = setOf(PLAY_STORE, "com.aurora.store", "com.aurora.store.nightly")
+
+    /** The store's name for a known store, otherwise the installing app's label. */
+    fun storeName(context: Context, installer: String): String =
+        KNOWN_STORES[installer] ?: context.appLabel(installer)
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 

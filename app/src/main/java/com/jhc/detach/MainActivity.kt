@@ -151,8 +151,10 @@ class DetachedApp(
     val updatedSystem: Boolean = false,
     /** Installed only in another profile (work, private space): its icon, already badged. */
     val profileIcon: ImageBitmap? = null,
-    /** A user app of this profile installed by something other than Play Store (or Aurora). */
+    /** A user app of this profile installed by something other than Play Store (or Aurora, a Play client). */
     val fromElsewhere: Boolean = false,
+    /** Name of the store that installed it, when it's a known one other than Play. */
+    val storeName: String? = null,
 ) {
     var detached by mutableStateOf(detached)
 
@@ -279,17 +281,18 @@ private fun loadApps(context: Context, packageManager: PackageManager, userManag
         emptyList()
     }
 
-    val trusted = AutoDetach.trusted(context)
     val apps = packageManager.getInstalledPackages(0).mapNotNull {
         it.applicationInfo?.let { info ->
             val system = info.flags and ApplicationInfo.FLAG_SYSTEM != 0
+            val installer = if (system) null else packageManager.installerOf(it.packageName)
             DetachedApp(
                 it.packageName,
                 packageManager.getApplicationLabel(info).toString(),
                 system = system,
                 updatedSystem = info.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0,
                 fromElsewhere = !system && it.packageName != context.packageName &&
-                        AutoDetach.isFromElsewhere(packageManager.installerOf(it.packageName), trusted),
+                        installer !in AutoDetach.PLAY_BUILDS,
+                storeName = installer?.takeIf { it != PLAY_STORE }?.let { AutoDetach.KNOWN_STORES[it] },
             )
         }
     }.toMutableList()
@@ -398,7 +401,7 @@ private fun AppRow(
                 // aligned by baseline: ListItem treats differing first and last baselines as
                 // multi-line supporting text and grows to the three-line height
                 Row {
-                    if (app.fromElsewhere) {
+                    if (app.fromElsewhere || app.storeName != null) {
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -408,7 +411,7 @@ private fun AppRow(
                                 .padding(end = 6.dp)
                         ) {
                             Text(
-                                stringResource(R.string.label_not_from_play),
+                                app.storeName ?: stringResource(R.string.label_not_from_play),
                                 style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1,
                                 modifier = Modifier.padding(horizontal = 8.dp)

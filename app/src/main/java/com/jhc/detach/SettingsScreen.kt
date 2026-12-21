@@ -702,11 +702,13 @@ private fun TrustedStoresDialog(onDismiss: () -> Unit) {
         val found = pm.getInstalledApplications(0)
             .filter { it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0 }
             .mapNotNull { pm.installerOf(it.packageName) }
-        (found + AutoDetach.DEFAULT_TRUSTED.filter { it == PLAY_STORE || it in found })
+        // the installers of apps on this device first, then the other popular stores
+        (found.distinct().sortedBy { AutoDetach.storeName(context, it).lowercase() } + AutoDetach.KNOWN_STORES.keys)
             .distinct()
             .filter { it != context.packageName }
-            .map { it to context.appLabel(it) }
-            .sortedWith(compareBy({ it.first != PLAY_STORE }, { it.second.lowercase() }))
+            .map { it to AutoDetach.storeName(context, it) }
+            .distinctBy { it.second }
+            .sortedBy { it.first != PLAY_STORE }
     }
     var trusted by remember { mutableStateOf(AutoDetach.trusted(context)) }
     AlertDialog(
