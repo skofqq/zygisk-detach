@@ -114,11 +114,11 @@ fun Modifier.glassSource(backdrop: GlassBackdrop?): Modifier =
 /** How a glass surface bends and lights the backdrop. */
 @Stable
 data class GlassStyle(
-    val blur: Dp = 5.dp,
+    val blur: Dp = 3.dp,
     /** How far the picture is pulled in at the very edge. */
-    val refraction: Dp = 22.dp,
-    /** Width of the band near the edge where the bending happens. */
-    val refractionBand: Dp = 24.dp,
+    val refraction: Dp = 30.dp,
+    /** Width of the band near the edge where the bending happens (half a pill: all of it bends). */
+    val refractionBand: Dp = 28.dp,
     /** Opacity of the light rim, 0 for none. */
     val highlight: Float = 0.55f,
     /** How much of the surface color covers the blurred backdrop. */
@@ -267,7 +267,9 @@ private class GlassEffect {
             setFloatUniform("band", style.refractionBand.toPx())
             setFloatUniform("rimWidth", 1.5.dp.toPx())
             setFloatUniform("highlight", style.highlight * if (light) 1f else 0.6f)
-            setFloatUniform("tint", tint.red, tint.green, tint.blue, style.tintAlpha)
+            // dark glass needs a bit more body to keep light text behind it from showing through
+            val alpha = if (light) style.tintAlpha else (style.tintAlpha + 0.1f).coerceAtMost(1f)
+            setFloatUniform("tint", tint.red, tint.green, tint.blue, alpha)
         }
         val glass = PlatformRenderEffect.createRuntimeShaderEffect(shader, "content")
         return PlatformRenderEffect.createChainEffect(glass, blur).asComposeRenderEffect()
@@ -304,12 +306,12 @@ half4 main(float2 p) {
     else n = float2(0.0, 1.0);
     n *= sign(c + 0.0001);
 
-    // lens profile: flat in the middle, curving fast toward the rim
+    // lens profile: a bulging cylinder, bending more and more toward the rim
     float t = clamp(1.0 - inside / max(band, 1.0), 0.0, 1.0);
-    float bend = (1.0 - sqrt(max(1.0 - t * t, 0.0))) * refraction;
+    float bend = pow(t, 1.6) * refraction;
     float2 sp = p - n * bend;
-    // a touch of dispersion right at the rim, as thick glass does
-    float2 fringe = n * bend * 0.08;
+    // dispersion toward the rim, as thick glass does
+    float2 fringe = n * bend * 0.12;
     half4 col = content.eval(sp);
     col.r = content.eval(sp + fringe).r;
     col.b = content.eval(sp - fringe).b;
