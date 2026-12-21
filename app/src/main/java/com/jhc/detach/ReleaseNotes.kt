@@ -52,7 +52,6 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -90,6 +89,8 @@ import androidx.core.graphics.drawable.toBitmap
 import com.jhc.detach.ui.theme.AppTheme
 import com.jhc.detach.ui.theme.SheetBlurBehind
 import java.util.Locale
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 private enum class Phase { OFFER, DOWNLOADING, INSTALLING, DONE, FAILED }
 
@@ -302,6 +303,7 @@ fun UpdateDialog(
 }
 
 /** The app's icon on a scalloped seal, popping in with a little turn. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AppIconSeal() {
     val context = LocalContext.current
@@ -311,9 +313,9 @@ private fun AppIconSeal() {
     val pop = remember { Animatable(0.6f) }
     val turn = remember { Animatable(-24f) }
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.coroutineScope {
-            kotlinx.coroutines.launch { pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 380f)) }
-            kotlinx.coroutines.launch { turn.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 200f)) }
+        coroutineScope {
+            launch { pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 380f)) }
+            launch { turn.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 200f)) }
         }
     }
     Box(
@@ -383,9 +385,6 @@ private fun NotesBox(notes: ReleaseNotes) {
                             notes.languages.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                             else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                         },
-                        colors = ToggleButtonDefaults.toggleButtonColors(
-                            containerColor = detailsColor(),
-                        ),
                         modifier = Modifier.heightIn(min = 36.dp)
                     ) {
                         Text(name, style = MaterialTheme.typography.labelLarge)
