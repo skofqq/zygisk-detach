@@ -1112,7 +1112,7 @@ private fun AppsList(
                     else filters.filterTo(HashSet()) { it.group != f.group } + f
                 }
                 // apps from outside Play Store are the usual ones to detach: offer them all at once
-                val notDetached = if (AppFilter.NOT_FROM_PLAY in filters) shown.filter { !it.detached } else emptyList()
+                val notDetached = if (AppFilter.NOT_FROM_PLAY in filters) (detachedGroup + otherGroup).filter { !it.detached } else emptyList()
                 AnimatedVisibility(notDetached.isNotEmpty()) {
                     FilledTonalButton(
                         onClick = { onMarkAll(notDetached) },
