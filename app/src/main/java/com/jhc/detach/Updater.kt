@@ -52,6 +52,10 @@ object Updater {
     var state by mutableStateOf<UpdateState>(UpdateState.Idle)
         private set
 
+    /** The last update found, kept through download, install and failure for the update sheet. */
+    var offered by mutableStateOf<UpdateState.Available?>(null)
+        private set
+
     private fun apkFile(context: Context) = File(context.cacheDir, "update.apk")
 
     /** Removes an APK left behind by an update that was interrupted. */
@@ -69,7 +73,7 @@ object Updater {
                 if (isNewerVersion(release.version, currentVersion)) UpdateState.Available(
                     release.version, release.apkUrl, release.size,
                     releaseNotes(release, currentVersion)
-                )
+                ).also { offered = it }
                 else UpdateState.UpToDate
             } catch (e: Exception) {
                 UpdateState.Failed(e.message ?: e.javaClass.simpleName)
@@ -78,7 +82,9 @@ object Updater {
     }
 
     fun downloadAndInstall(context: Context) {
-        val update = state as? UpdateState.Available ?: return
+        // from a failed attempt too, so the sheet can offer to try again
+        val update = (state as? UpdateState.Available)
+            ?: offered.takeIf { state is UpdateState.Failed } ?: return
         if (job?.isActive == true) return
         val apk = apkFile(context.applicationContext)
         job = scope.launch {

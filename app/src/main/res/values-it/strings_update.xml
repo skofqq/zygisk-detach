@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="update_badge">Nuova versione</string>
+    <string name="update_title">Versione %1$s</string>
+    <string name="update_from_to">%1$s → %2$s</string>
+    <string name="update_whats_new_title">Novità</string>
+    <string name="update_version_section">Versione %1$s</string>
+    <string name="update_downloading_title">Download in corso</string>
+    <string name="update_installing_title">Installazione</string>
+    <string name="update_bytes">%1$s di %2$s</string>
+    <string name="update_downloading_hint">Puoi nasconderlo, il download continua</string>
+    <string name="update_installing_hint">L\'app si riavvierà da sola</string>
+    <string name="update_hide">Nascondi</string>
+    <string name="update_close">Chiudi</string>
+    <string name="update_retry">Riprova</string>
+</resources>

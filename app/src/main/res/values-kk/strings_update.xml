@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="update_badge">Жаңа нұсқа</string>
+    <string name="update_title">Нұсқа %1$s</string>
+    <string name="update_from_to">%1$s → %2$s</string>
+    <string name="update_whats_new_title">Не жаңа</string>
+    <string name="update_version_section">Нұсқа %1$s</string>
+    <string name="update_downloading_title">Жүктелуде</string>
+    <string name="update_installing_title">Орнатылуда</string>
+    <string name="update_bytes">%1$s / %2$s</string>
+    <string name="update_downloading_hint">Жасыруға болады, жүктеу жалғасады</string>
+    <string name="update_installing_hint">Қолданба өзі қайта іске қосылады</string>
+    <string name="update_hide">Жасыру</string>
+    <string name="update_close">Жабу</string>
+    <string name="update_retry">Қайталау</string>
+</resources>

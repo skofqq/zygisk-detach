@@ -276,15 +276,15 @@ private fun SettingsContent(
     }
 
     val update = Updater.state
-    var showUpdateDialog by rememberSaveable { mutableStateOf(false) }
-    if (showUpdateDialog && update is UpdateState.Available) {
-        UpdateDialog(
-            update,
-            onInstall = {
-                showUpdateDialog = false
-                Updater.downloadAndInstall(context)
-            },
-            onDismiss = { showUpdateDialog = false }
+    var showUpdateSheet by rememberSaveable { mutableStateOf(false) }
+    val offered = Updater.offered
+    if (showUpdateSheet && offered != null) {
+        UpdateSheet(
+            offered,
+            state = update,
+            currentVersion = version,
+            onInstall = { Updater.downloadAndInstall(context) },
+            onDismiss = { showUpdateSheet = false }
         )
     }
     val updateSummary = when (update) {
@@ -311,7 +311,8 @@ private fun SettingsContent(
             }
         ) {
             when {
-                update is UpdateState.Available -> { showUpdateDialog = true }
+                update is UpdateState.Available || update is UpdateState.Downloading ||
+                    update is UpdateState.Installing -> { showUpdateSheet = true }
                 update is UpdateState.Failed && update.signatureMismatch ->
                     context.openUri("$REPO_URL/releases/latest")
                 else -> Updater.check(version)

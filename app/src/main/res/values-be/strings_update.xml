@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="update_badge">Новая версія</string>
+    <string name="update_title">Версія %1$s</string>
+    <string name="update_from_to">%1$s → %2$s</string>
+    <string name="update_whats_new_title">Што новага</string>
+    <string name="update_version_section">Версія %1$s</string>
+    <string name="update_downloading_title">Спампоўка</string>
+    <string name="update_installing_title">Усталяванне</string>
+    <string name="update_bytes">%1$s з %2$s</string>
+    <string name="update_downloading_hint">Можна схаваць, спампоўка працягнецца</string>
+    <string name="update_installing_hint">Праграма перазапусціцца сама</string>
+    <string name="update_hide">Схаваць</string>
+    <string name="update_close">Закрыць</string>
+    <string name="update_retry">Паўтарыць</string>
+</resources>
