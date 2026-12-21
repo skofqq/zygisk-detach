@@ -62,14 +62,23 @@ private class Store(val installer: String, val name: String)
 @Composable
 fun TrustedStoresScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    // the installers of apps on this device first, then the other popular stores
+    // stores and other installers on this device first, then the other popular stores
     val (onDevice, others) = remember {
         val pm = context.packageManager
         val found = pm.getInstalledApplications(0)
             .filter { it.flags and ApplicationInfo.FLAG_SYSTEM == 0 }
             .mapNotNull { pm.installerOf(it.packageName) }
             .filter { it != context.packageName }
-            .toSet()
+            .toSet() +
+            // stores that are installed but haven't installed anything yet
+            AutoDetach.KNOWN_STORES.keys.filter {
+                try {
+                    pm.getApplicationInfo(it, 0)
+                    true
+                } catch (_: Exception) {
+                    false
+                }
+            }
         fun stores(packages: Collection<String>) = packages
             .map { Store(it, AutoDetach.storeName(context, it)) }
             .distinctBy { it.name }
@@ -91,7 +100,6 @@ fun TrustedStoresScreen(onBack: () -> Unit) {
         topBar = {
             LargeFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.trusted_stores)) },
-                subtitle = { Text(stringResource(R.string.trusted_stores_summary)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
