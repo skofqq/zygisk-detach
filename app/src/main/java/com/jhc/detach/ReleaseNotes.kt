@@ -48,12 +48,14 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,7 +66,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -162,10 +167,13 @@ fun UpdateDialog(
                                 spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessVeryLow),
                                 label = "update-progress",
                             )
-                            CircularWavyProgressIndicator(
+                            val track = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                            // spins until the first bytes arrive, so 0% never looks like a grey ring
+                            if (target <= 0f) CircularWavyProgressIndicator(Modifier.size(120.dp), trackColor = track)
+                            else CircularWavyProgressIndicator(
                                 progress = { shown },
                                 modifier = Modifier.size(120.dp),
-                                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                                trackColor = track,
                             )
                             Text(
                                 "${(shown * 100).toInt()}%",
@@ -256,8 +264,11 @@ fun UpdateDialog(
             AnimatedVisibility(showDetails, enter = fadeIn(), exit = fadeOut()) {
                 if (phase == Phase.FAILED) {
                     Text(
-                        if (failed?.signatureMismatch == true) stringResource(R.string.update_signature)
-                        else failed?.message.orEmpty(),
+                        when {
+                            failed?.signatureMismatch == true -> stringResource(R.string.update_signature)
+                            failed?.message == "no root access" -> stringResource(R.string.update_no_root)
+                            else -> failed?.message.orEmpty()
+                        },
                         modifier = Modifier
                             .padding(top = 8.dp)
                             .fillMaxWidth()
@@ -266,7 +277,8 @@ fun UpdateDialog(
                             .background(detailsColor())
                             .verticalScroll(rememberScrollState())
                             .padding(12.dp),
-                        fontFamily = if (failed?.signatureMismatch == true) FontFamily.Default else FontFamily.Monospace,
+                        fontFamily = if (failed?.signatureMismatch == true || failed?.message == "no root access") FontFamily.Default
+                        else FontFamily.Monospace,
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
                         color = resultTint(ok = false).first,
@@ -277,7 +289,8 @@ fun UpdateDialog(
             }
         }
 
-        AnimatedVisibility(!busy, enter = fadeIn(), exit = fadeOut()) {
+        // no fade-out: the card shrinks right away instead of keeping the space of the buttons
+        if (!busy) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
@@ -385,7 +398,7 @@ private fun NotesBox(notes: ReleaseNotes) {
                             notes.languages.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                             else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                         },
-                        modifier = Modifier.heightIn(min = 36.dp)
+                        modifier = Modifier.heightIn(min = 36.dp).widthIn(min = 104.dp)
                     ) {
                         Text(name, style = MaterialTheme.typography.labelLarge)
                     }
@@ -393,14 +406,21 @@ private fun NotesBox(notes: ReleaseNotes) {
             }
         }
         val versions = notes.versions
+        val scroll = rememberScrollState()
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(detailsColor())
+                .padding(horizontal = 14.dp, vertical = 4.dp)
+        ) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .heightIn(max = 260.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(detailsColor())
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .fadingEdges(scroll)
+                .verticalScroll(scroll)
+                .padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             versions.forEachIndexed { vi, v ->
@@ -430,7 +450,27 @@ private fun NotesBox(notes: ReleaseNotes) {
             }
         }
     }
+    }
 }
+
+/** Lines fade out at the edge they scroll under, instead of being cut off. */
+private fun Modifier.fadingEdges(scroll: androidx.compose.foundation.ScrollState): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val edge = 20.dp.toPx() / size.height
+        val top = if (scroll.value > 0) 0f else 1f
+        val bottom = if (scroll.value < scroll.maxValue) 0f else 1f
+        drawRect(
+            Brush.verticalGradient(
+                0f to Color.Black.copy(alpha = top),
+                edge to Color.Black,
+                1f - edge to Color.Black,
+                1f to Color.Black.copy(alpha = bottom),
+            ),
+            blendMode = BlendMode.DstIn
+        )
+    }
 
 @Composable
 private fun Bullet(mark: String, text: AnnotatedString, color: Color) {
@@ -445,14 +485,14 @@ private fun Bullet(mark: String, text: AnnotatedString, color: Color) {
     }
 }
 
-/** Main action filled with the accent colour, the other one in the tone of the details box. */
+/** Main action filled with the accent colour, the other one tonal, so both read on frosted glass. */
 @Composable
 private fun DialogButton(text: String, primary: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier
             .height(50.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(if (primary) MaterialTheme.colorScheme.primary else detailsColor())
+            .background(if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -460,7 +500,7 @@ private fun DialogButton(text: String, primary: Boolean, modifier: Modifier, onC
             text,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
-            color = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            color = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
         )
     }
 }
@@ -557,8 +597,12 @@ fun ExpressiveDialogFrame(
                     .animateContentSize(spring(dampingRatio = 0.85f, stiffness = 380f))
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                content = content,
-            )
+            ) {
+                // a Dialog has no Surface, so text would fall back to black in the dark theme
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                    content()
+                }
+            }
         }
     }
 }

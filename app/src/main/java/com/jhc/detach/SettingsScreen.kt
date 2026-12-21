@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -718,7 +719,7 @@ private fun LazyListScope.settingsGroup(
         ) {
             ListItem(
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                leadingContent = { RowIcon(ImageVector.vectorResource(R.drawable.ic_new_releases)) },
+                leadingContent = { RowIcon(Icons.Filled.Notifications) },
                 headlineContent = { Text(stringResource(R.string.update_on_launch)) },
                 supportingContent = { Text(stringResource(R.string.update_on_launch_summary)) },
                 trailingContent = {

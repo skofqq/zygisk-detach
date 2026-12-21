@@ -16,4 +16,5 @@
     <string name="update_retry">Повторить</string>
     <string name="update_on_launch">Проверять при запуске</string>
     <string name="update_on_launch_summary">Показывать окно обновления, когда выходит новая версия</string>
+    <string name="update_no_root">У приложения нет root-доступа. Разрешите его в Magisk (Суперпользователь) и повторите</string>
 </resources>

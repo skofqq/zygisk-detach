@@ -16,4 +16,5 @@
     <string name="update_retry">Паўтарыць</string>
     <string name="update_on_launch">Правяраць пры запуску</string>
     <string name="update_on_launch_summary">Паказваць акно абнаўлення, калі выходзіць новая версія</string>
+    <string name="update_no_root">У праграмы няма root-доступу. Дазвольце яго ў Magisk (Суперкарыстальнік) і паўтарыце</string>
 </resources>

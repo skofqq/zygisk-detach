@@ -16,4 +16,5 @@
     <string name="update_retry">Riprova</string>
     <string name="update_on_launch">Controlla all\'avvio</string>
     <string name="update_on_launch_summary">Mostra la finestra di aggiornamento quando esce una nuova versione</string>
+    <string name="update_no_root">L\'app non ha accesso root. Consentilo in Magisk (Superuser) e riprova</string>
 </resources>

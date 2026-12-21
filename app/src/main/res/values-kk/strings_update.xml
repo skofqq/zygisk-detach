@@ -16,4 +16,5 @@
     <string name="update_retry">Қайталау</string>
     <string name="update_on_launch">Іске қосқанда тексеру</string>
     <string name="update_on_launch_summary">Жаңа нұсқа шыққанда жаңарту терезесін көрсету</string>
+    <string name="update_no_root">Қолданбада root рұқсаты жоқ. Оны Magisk-те (Superuser) рұқсат етіп, қайталаңыз</string>
 </resources>
