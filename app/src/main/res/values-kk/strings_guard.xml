@@ -9,6 +9,11 @@
         <item quantity="other">Барлық %d қолданбаны белгілеу</item>
     </plurals>
 
+    <plurals name="snackbar_marked_all">
+        <item quantity="one">%d қолданба белгіленді. Ажырату үшін ✓ басыңыз</item>
+        <item quantity="other">%d қолданба белгіленді. Ажырату үшін ✓ басыңыз</item>
+    </plurals>
+
     <string name="hook_failed_title">Play Store-дағы хук істемеді</string>
     <string name="hook_failed_text">Модуль Play Store-ды патчтай алмады, сондықтан ажыратылған қолданбалар әлі де жаңартылуы мүмкін. Модуль хабары: %1$s</string>
     <string name="hook_missing_title">Play Store хуксіз жұмыс істеп тұр</string>
@@ -56,6 +61,7 @@
     <string name="history_clear_title">Тарих тазалансын ба?</string>
     <string name="history_manual">қолданбада</string>
     <string name="history_import">импорт</string>
+    <string name="history_preset">пресет</string>
     <string name="history_auto">автоматты түрде</string>
     <string name="history_outside">қолданбадан тыс</string>
 </resources>

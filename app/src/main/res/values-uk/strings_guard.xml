@@ -11,6 +11,13 @@
         <item quantity="other">Позначити всі %d застосунку</item>
     </plurals>
 
+    <plurals name="snackbar_marked_all">
+        <item quantity="one">Позначено %d застосунок. Натисніть ✓, щоб відв’язати</item>
+        <item quantity="few">Позначено %d застосунки. Натисніть ✓, щоб відв’язати</item>
+        <item quantity="many">Позначено %d застосунків. Натисніть ✓, щоб відв’язати</item>
+        <item quantity="other">Позначено %d застосунки. Натисніть ✓, щоб відв’язати</item>
+    </plurals>
+
     <string name="hook_failed_title">Хук у Play Store не спрацював</string>
     <string name="hook_failed_text">Модулю не вдалося пропатчити Play Store, тож відв’язані застосунки все ще можуть оновлюватися. Повідомлення модуля: %1$s</string>
     <string name="hook_missing_title">Play Store працює без хука</string>
@@ -60,6 +67,7 @@
     <string name="history_clear_title">Очистити історію?</string>
     <string name="history_manual">у застосунку</string>
     <string name="history_import">імпорт</string>
+    <string name="history_preset">пресет</string>
     <string name="history_auto">автоматично</string>
     <string name="history_outside">поза застосунком</string>
 </resources>

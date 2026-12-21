@@ -51,6 +51,7 @@ import java.io.File
 enum class HistorySource(@StringRes val label: Int) {
     MANUAL(R.string.history_manual),
     IMPORT(R.string.history_import),
+    PRESET(R.string.history_preset),
     AUTO(R.string.history_auto),
     OUTSIDE(R.string.history_outside),
 }

@@ -10,6 +10,12 @@
         <item quantity="other">Marcar las %d apps</item>
     </plurals>
 
+    <plurals name="snackbar_marked_all">
+        <item quantity="one">%d app marcada. Pulsa ✓ para desvincularla</item>
+        <item quantity="many">%d apps marcadas. Pulsa ✓ para desvincularlas</item>
+        <item quantity="other">%d apps marcadas. Pulsa ✓ para desvincularlas</item>
+    </plurals>
+
     <string name="hook_failed_title">El hook en Play Store falló</string>
     <string name="hook_failed_text">El módulo no pudo parchear Play Store, así que las apps desvinculadas aún pueden actualizarse. El módulo dice: %1$s</string>
     <string name="hook_missing_title">Play Store funciona sin el hook</string>
@@ -58,6 +64,7 @@
     <string name="history_clear_title">¿Borrar el historial?</string>
     <string name="history_manual">en la app</string>
     <string name="history_import">importación</string>
+    <string name="history_preset">preajuste</string>
     <string name="history_auto">automáticamente</string>
     <string name="history_outside">fuera de la app</string>
 </resources>

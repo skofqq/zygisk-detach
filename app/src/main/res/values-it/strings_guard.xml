@@ -10,6 +10,12 @@
         <item quantity="other">Segna tutte le %d app</item>
     </plurals>
 
+    <plurals name="snackbar_marked_all">
+        <item quantity="one">%d app segnata. Tocca ✓ per scollegarla</item>
+        <item quantity="many">%d app segnate. Tocca ✓ per scollegarle</item>
+        <item quantity="other">%d app segnate. Tocca ✓ per scollegarle</item>
+    </plurals>
+
     <string name="hook_failed_title">L\'hook nel Play Store non è riuscito</string>
     <string name="hook_failed_text">Il modulo non è riuscito a patchare il Play Store, quindi le app scollegate possono ancora aggiornarsi. Il modulo dice: %1$s</string>
     <string name="hook_missing_title">Il Play Store gira senza hook</string>
@@ -58,6 +64,7 @@
     <string name="history_clear_title">Cancellare la cronologia?</string>
     <string name="history_manual">nell\'app</string>
     <string name="history_import">importazione</string>
+    <string name="history_preset">preset</string>
     <string name="history_auto">automaticamente</string>
     <string name="history_outside">fuori dall\'app</string>
 </resources>

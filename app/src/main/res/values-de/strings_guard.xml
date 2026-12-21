@@ -9,6 +9,11 @@
         <item quantity="other">Alle %d Apps markieren</item>
     </plurals>
 
+    <plurals name="snackbar_marked_all">
+        <item quantity="one">%d App markiert. Tippe auf ✓, um sie abzukoppeln</item>
+        <item quantity="other">%d Apps markiert. Tippe auf ✓, um sie abzukoppeln</item>
+    </plurals>
+
     <string name="hook_failed_title">Der Hook im Play Store ist fehlgeschlagen</string>
     <string name="hook_failed_text">Das Modul konnte den Play Store nicht patchen, getrennte Apps können also weiter Updates bekommen. Meldung des Moduls: %1$s</string>
     <string name="hook_missing_title">Play Store läuft ohne Hook</string>
@@ -56,6 +61,7 @@
     <string name="history_clear_title">Verlauf löschen?</string>
     <string name="history_manual">in der App</string>
     <string name="history_import">Import</string>
+    <string name="history_preset">Preset</string>
     <string name="history_auto">automatisch</string>
     <string name="history_outside">außerhalb der App</string>
 </resources>

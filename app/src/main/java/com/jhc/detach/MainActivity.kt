@@ -1032,7 +1032,7 @@ private fun DetachScreen(
                     marked.forEach { it.detached = true }
                     scope.launch {
                         snackbarHostState.showSnackbar(
-                            resources.getQuantityString(R.plurals.snackbar_marked, marked.size, marked.size)
+                            resources.getQuantityString(R.plurals.snackbar_marked_all, marked.size, marked.size)
                         )
                     }
                 },
@@ -1052,7 +1052,7 @@ private fun DetachScreen(
                 val target = applied + packages
                 scope.launch {
                     val result = withContext(Dispatchers.IO) {
-                        runShell("$DETACH_BIN detachall ${target.joinToString(" ")}")
+                        DetachList.write(context.applicationContext, target.toList(), HistorySource.PRESET)
                     }
                     if (result.ok) applied = target
                     snackbarHostState.showSnackbar(

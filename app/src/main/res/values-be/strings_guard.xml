@@ -11,6 +11,13 @@
         <item quantity="other">Пазначыць усе %d праграмы</item>
     </plurals>
 
+    <plurals name="snackbar_marked_all">
+        <item quantity="one">Пазначана %d праграма. Націсніце ✓, каб адвязаць</item>
+        <item quantity="few">Пазначана %d праграмы. Націсніце ✓, каб адвязаць</item>
+        <item quantity="many">Пазначана %d праграм. Націсніце ✓, каб адвязаць</item>
+        <item quantity="other">Пазначана %d праграмы. Націсніце ✓, каб адвязаць</item>
+    </plurals>
+
     <string name="hook_failed_title">Хук у Play Store не спрацаваў</string>
     <string name="hook_failed_text">Модулю не ўдалося прапатчыць Play Store, таму адвязаныя праграмы ўсё яшчэ могуць абнаўляцца. Паведамленне модуля: %1$s</string>
     <string name="hook_missing_title">Play Store працуе без хука</string>
@@ -60,6 +67,7 @@
     <string name="history_clear_title">Ачысціць гісторыю?</string>
     <string name="history_manual">у праграме</string>
     <string name="history_import">імпарт</string>
+    <string name="history_preset">прэсэт</string>
     <string name="history_auto">аўтаматычна</string>
     <string name="history_outside">па-за праграмай</string>
 </resources>

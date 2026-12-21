@@ -11,6 +11,13 @@
         <item quantity="other">Отметить все %d приложения</item>
     </plurals>
 
+    <plurals name="snackbar_marked_all">
+        <item quantity="one">Отмечено %d приложение. Нажмите ✓, чтобы отвязать</item>
+        <item quantity="few">Отмечено %d приложения. Нажмите ✓, чтобы отвязать</item>
+        <item quantity="many">Отмечено %d приложений. Нажмите ✓, чтобы отвязать</item>
+        <item quantity="other">Отмечено %d приложения. Нажмите ✓, чтобы отвязать</item>
+    </plurals>
+
     <string name="hook_failed_title">Хук в Play Store не сработал</string>
     <string name="hook_failed_text">Модулю не удалось пропатчить Play Store, поэтому отвязанные приложения всё ещё могут обновляться. Сообщение модуля: %1$s</string>
     <string name="hook_missing_title">Play Store работает без хука</string>
@@ -60,6 +67,7 @@
     <string name="history_clear_title">Очистить историю?</string>
     <string name="history_manual">в приложении</string>
     <string name="history_import">импорт</string>
+    <string name="history_preset">пресет</string>
     <string name="history_auto">автоматически</string>
     <string name="history_outside">вне приложения</string>
 </resources>

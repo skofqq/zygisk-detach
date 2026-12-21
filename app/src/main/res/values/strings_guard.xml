@@ -10,6 +10,11 @@
         <item quantity="other">Mark all %d apps</item>
     </plurals>
 
+    <plurals name="snackbar_marked_all">
+        <item quantity="one">Marked %d app. Tap ✓ to detach it</item>
+        <item quantity="other">Marked %d apps. Tap ✓ to detach them</item>
+    </plurals>
+
     <string name="hook_failed_title">The hook in Play Store failed</string>
     <string name="hook_failed_text">The module couldn\'t patch Play Store, so detached apps can still get updates. The module says: %1$s</string>
     <string name="hook_missing_title">Play Store runs without the hook</string>
@@ -57,6 +62,7 @@
     <string name="history_clear_title">Clear the history?</string>
     <string name="history_manual">in the app</string>
     <string name="history_import">import</string>
+    <string name="history_preset">preset</string>
     <string name="history_auto">automatically</string>
     <string name="history_outside">outside the app</string>
 </resources>
