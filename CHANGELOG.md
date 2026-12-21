@@ -2,6 +2,18 @@
 
 Each `## <version>` section becomes the notes of that GitHub release, and the in-app updater shows them before installing. Write them for users, newest version on top.
 
+## 1.9.1
+
+### English
+
+- Smoother scrolling of the app list: app icons are loaded in the background right after the list opens, at the size they are shown, instead of one by one while you scroll
+- Flipping a switch no longer redraws the whole screen, and filters and search don't go through every app again on each redraw
+
+### Русский
+
+- Список приложений прокручивается плавнее: иконки загружаются в фоне сразу после открытия списка и в том размере, в котором показываются, а не по одной во время прокрутки
+- Переключатель больше не перерисовывает весь экран, а фильтры и поиск не перебирают все приложения заново при каждой перерисовке
+
 ## 1.9
 
 ### English
