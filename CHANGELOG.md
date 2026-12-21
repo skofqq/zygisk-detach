@@ -2,6 +2,22 @@
 
 Each `## <version>` section becomes the notes of that GitHub release, and the in-app updater shows them before installing. Write them for users, newest version on top.
 
+## 1.10
+
+### English
+
+- Preset subscriptions: follow a preset list by link (a GitHub file, raw link or Gist, in the same JSON as "Export my presets"). Lists update by themselves twice a day or on demand, show when they were last updated, and can be opened, removed (with undo) or copied to your presets
+- The preset sheet button now says "Detach N apps" and detaches them right away; apps that are already detached are listed at the end under their own heading
+- New preset screen: a hint shows why Save is unavailable (no name or no apps), an empty state explains how to add apps, the title bar collapses as you scroll
+- Springier Material 3 Expressive motion: lists, the detach button counter and buttons that change shape when pressed; a wavy progress bar while a subscription loads
+
+### Русский
+
+- Подписки на пресеты: список пресетов можно читать по ссылке (файл на GitHub, raw-ссылка или Gist, в том же JSON, что и «Экспорт моих пресетов»). Списки обновляются сами дважды в день или по кнопке, показывают дату последнего обновления, их можно открыть, удалить (с отменой) или скопировать в свои пресеты
+- Кнопка в пресете теперь называется «Отвязать N приложений» и сразу их отвязывает, а уже отвязанные приложения показаны в конце списка под отдельным заголовком
+- Экран нового пресета: подсказка, почему «Сохранить» недоступна (нет названия или приложений), пустое состояние с объяснением, как добавить приложения, заголовок сворачивается при прокрутке
+- Больше пружинной анимации Material 3 Expressive: списки, счётчик на кнопке отвязки, кнопки меняют форму при нажатии; волнистый индикатор, пока загружается подписка
+
 ## 1.9
 
 ### English
