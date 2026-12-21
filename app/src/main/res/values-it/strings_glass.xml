@@ -3,5 +3,5 @@
 <resources>
     <string name="settings_liquid_glass">Vetro liquido</string>
     <string name="settings_liquid_glass_summary">Barre e pulsanti traslucidi e sfocati</string>
-    <string name="settings_liquid_glass_summary_legacy">Barre e pulsanti traslucidi (la sfocatura richiede Android 13)</string>
+    <string name="settings_liquid_glass_summary_legacy">Barre e pulsanti traslucidi (la sfocatura richiede Android 12)</string>
 </resources>

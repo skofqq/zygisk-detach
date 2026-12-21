@@ -3,5 +3,5 @@
 <resources>
     <string name="settings_liquid_glass">Жидкое стекло</string>
     <string name="settings_liquid_glass_summary">Полупрозрачные размытые панели и кнопки</string>
-    <string name="settings_liquid_glass_summary_legacy">Полупрозрачные панели и кнопки (размытие с Android 13)</string>
+    <string name="settings_liquid_glass_summary_legacy">Полупрозрачные панели и кнопки (размытие с Android 12)</string>
 </resources>

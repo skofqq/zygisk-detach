@@ -3,5 +3,5 @@
 <resources>
     <string name="settings_liquid_glass">Рідке скло</string>
     <string name="settings_liquid_glass_summary">Напівпрозорі розмиті панелі та кнопки</string>
-    <string name="settings_liquid_glass_summary_legacy">Напівпрозорі панелі та кнопки (розмиття з Android 13)</string>
+    <string name="settings_liquid_glass_summary_legacy">Напівпрозорі панелі та кнопки (розмиття з Android 12)</string>
 </resources>

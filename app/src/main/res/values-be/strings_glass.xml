@@ -3,5 +3,5 @@
 <resources>
     <string name="settings_liquid_glass">Вадкае шкло</string>
     <string name="settings_liquid_glass_summary">Паўпразрыстыя размытыя панэлі і кнопкі</string>
-    <string name="settings_liquid_glass_summary_legacy">Паўпразрыстыя панэлі і кнопкі (размыццё з Android 13)</string>
+    <string name="settings_liquid_glass_summary_legacy">Паўпразрыстыя панэлі і кнопкі (размыццё з Android 12)</string>
 </resources>

@@ -3,5 +3,5 @@
 <resources>
     <string name="settings_liquid_glass">Flüssiges Glas</string>
     <string name="settings_liquid_glass_summary">Durchscheinende, unscharfe Leisten und Schaltflächen</string>
-    <string name="settings_liquid_glass_summary_legacy">Durchscheinende Leisten und Schaltflächen (Unschärfe ab Android 13)</string>
+    <string name="settings_liquid_glass_summary_legacy">Durchscheinende Leisten und Schaltflächen (Unschärfe ab Android 12)</string>
 </resources>

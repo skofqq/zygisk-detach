@@ -3,5 +3,5 @@
 <resources>
     <string name="settings_liquid_glass">Сұйық шыны</string>
     <string name="settings_liquid_glass_summary">Мөлдір, бұлдыр панельдер мен түймелер</string>
-    <string name="settings_liquid_glass_summary_legacy">Мөлдір панельдер мен түймелер (бұлдырлау Android 13-тен)</string>
+    <string name="settings_liquid_glass_summary_legacy">Мөлдір панельдер мен түймелер (бұлдырлау Android 12-тен)</string>
 </resources>
