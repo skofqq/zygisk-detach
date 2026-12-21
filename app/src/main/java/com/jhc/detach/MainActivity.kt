@@ -1045,11 +1045,21 @@ private fun DetachScreen(
             icons = icons,
             moduleApps = moduleApps,
             onBack = { showPresets = false },
-            onMarked = { count ->
+            onDetach = { packages ->
                 showPresets = false
+                // the picked apps join what the module already has; other pending switches stay pending
+                packages.forEach { pkg -> apps.firstOrNull { it.packageName == pkg }?.detached = true }
+                val target = applied + packages
                 scope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        runShell("$DETACH_BIN detachall ${target.joinToString(" ")}")
+                    }
+                    if (result.ok) applied = target
                     snackbarHostState.showSnackbar(
-                        resources.getQuantityString(R.plurals.snackbar_marked, count, count)
+                        if (result.ok) resources.getQuantityString(
+                            R.plurals.snackbar_preset_detached, packages.size, packages.size
+                        )
+                        else resources.getString(R.string.snackbar_error, result.err)
                     )
                 }
             },
@@ -1156,6 +1166,7 @@ class MainActivity : ComponentActivity() {
         Shell.getShell { }
         AppTheme.init(this)
         PresetStore.init(this)
+        SubscriptionStore.init(this)
         Updater.cleanUp(this)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)

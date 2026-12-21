@@ -18,6 +18,25 @@ Based on [j-hc/zygisk-detach-app](https://github.com/j-hc/zygisk-detach-app) by 
 - Translations: ru, uk, be, kk, de, es, it
 - The updater shows the release notes (from [CHANGELOG.md](CHANGELOG.md)) before installing
 - GitHub Actions builds and releases; every pull request gets a debug APK
+- Presets: built-in lists by category and country, apps patched by root modules found automatically, your own presets with JSON export/import
+- Preset subscriptions: follow a preset list by link; it updates by itself
+
+### Preset lists for subscriptions
+
+A subscription is a JSON file in the same format as "Export my presets", reachable over https: a file on GitHub (`github.com/<owner>/<repo>/blob/...` links are turned into raw links), a raw link or a Gist (`gist.github.com/<user>/<id>`). The top-level `name` and `description` and each preset's `description` are optional. A plain text detach list (one package per line) works too. See [presets/example.json](presets/example.json).
+
+```json
+{
+  "format": "zygisk-detach-presets",
+  "version": 1,
+  "name": "My list",
+  "presets": [
+    { "name": "Music", "description": "optional", "packages": ["com.spotify.music"] }
+  ]
+}
+```
+
+The app fetches a list again when it is older than 12 hours and the presets screen is opened, or when you tap Update. Files over 1 MB are refused.
 
 ### Releasing
 
