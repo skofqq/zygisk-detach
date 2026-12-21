@@ -36,6 +36,8 @@
     <string name="trusted_stores">Магазини-винятки</string>
     <string name="trusted_stores_summary">Застосунки з цих магазинів не відв’язуються автоматично</string>
     <string name="trusted_stores_text">Застосунки, встановлені позначеними магазинами, не відв’язуються автоматично.</string>
+    <string name="trusted_stores_on_device">На пристрої</string>
+    <string name="trusted_stores_other">Інші магазини</string>
     <string name="auto_detach_channel">Автоматична відв’язка</string>
     <plurals name="auto_detach_notification">
         <item quantity="one">Відв’язано %d новий застосунок</item>

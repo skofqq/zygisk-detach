@@ -125,8 +125,17 @@ internal fun Context.openUri(uri: String): Boolean = try {
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onListImported: () -> Unit) {
     var showHistory by rememberSaveable { mutableStateOf(false) }
+    var showStores by rememberSaveable { mutableStateOf(false) }
     Box {
-        SettingsContent(onBack, onListImported, onOpenHistory = { showHistory = true })
+        SettingsContent(
+            onBack,
+            onListImported,
+            onOpenHistory = { showHistory = true },
+            onOpenStores = { showStores = true },
+        )
+        OverlayPage(visible = showStores, onBack = { showStores = false }) {
+            TrustedStoresScreen(onBack = { showStores = false })
+        }
         OverlayPage(visible = showHistory, onBack = { showHistory = false }) {
             HistoryScreen(onBack = { showHistory = false })
         }
@@ -135,7 +144,12 @@ fun SettingsScreen(onBack: () -> Unit, onListImported: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SettingsContent(onBack: () -> Unit, onListImported: () -> Unit, onOpenHistory: () -> Unit) {
+private fun SettingsContent(
+    onBack: () -> Unit,
+    onListImported: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenStores: () -> Unit,
+) {
     val context = LocalContext.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -232,11 +246,9 @@ private fun SettingsContent(onBack: () -> Unit, onListImported: () -> Unit, onOp
 
     // detaching new apps from outside Play Store in the background
     var autoDetach by remember { mutableStateOf(AutoDetach.enabled(context)) }
-    var showTrusted by remember { mutableStateOf(false) }
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
-    if (showTrusted) TrustedStoresDialog(onDismiss = { showTrusted = false })
     val automation = buildList {
         add(SettingsItem(
             ImageVector.vectorResource(R.drawable.ic_apps),
@@ -254,7 +266,8 @@ private fun SettingsContent(onBack: () -> Unit, onListImported: () -> Unit, onOp
             ImageVector.vectorResource(R.drawable.ic_verified),
             R.string.trusted_stores,
             stringResource(R.string.trusted_stores_summary),
-        ) { showTrusted = true })
+            onClick = onOpenStores,
+        ))
     }
 
     val update = Updater.state
@@ -692,71 +705,4 @@ private fun LazyListScope.settingsGroup(@StringRes title: Int, items: List<Setti
             )
         }
     }
-}
-
-/**
- * Apps from these installers are not detached automatically. Offers the installers of the apps on
- * this device, plus the default ones.
- */
-@Composable
-private fun TrustedStoresDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val installers = remember {
-        val pm = context.packageManager
-        val found = pm.getInstalledApplications(0)
-            .filter { it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0 }
-            .mapNotNull { pm.installerOf(it.packageName) }
-        // the installers of apps on this device first, then the other popular stores
-        (found.distinct().sortedBy { AutoDetach.storeName(context, it).lowercase() } + AutoDetach.KNOWN_STORES.keys)
-            .distinct()
-            .filter { it != context.packageName }
-            .map { it to AutoDetach.storeName(context, it) }
-            .distinctBy { it.second }
-            .sortedBy { it.first != PLAY_STORE }
-    }
-    var trusted by remember { mutableStateOf(AutoDetach.trusted(context)) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.trusted_stores)) },
-        text = {
-            Column {
-                Text(stringResource(R.string.trusted_stores_text), modifier = Modifier.padding(bottom = 8.dp))
-                LazyColumn {
-                    itemsIndexed(installers, key = { _, it -> it.first }) { _, (pkg, label) ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .toggleable(
-                                    value = pkg in trusted,
-                                    role = Role.Checkbox,
-                                    onValueChange = { trusted = if (it) trusted + pkg else trusted - pkg }
-                                )
-                                .padding(vertical = 8.dp)
-                        ) {
-                            Checkbox(checked = pkg in trusted, onCheckedChange = null)
-                            StoreIcon(pkg, label, 32.dp, Modifier.padding(start = 8.dp))
-                            Column(Modifier.padding(start = 12.dp)) {
-                                Text(label, style = MaterialTheme.typography.bodyLarge)
-                                if (label != pkg) Text(
-                                    pkg,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                AutoDetach.setTrusted(context, trusted)
-                onDismiss()
-            }) { Text(stringResource(R.string.action_save)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
 }

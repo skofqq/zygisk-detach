@@ -35,6 +35,8 @@
     <string name="trusted_stores">Stores to leave alone</string>
     <string name="trusted_stores_summary">Apps from these stores are not detached automatically</string>
     <string name="trusted_stores_text">Apps installed by the checked stores are not detached automatically.</string>
+    <string name="trusted_stores_on_device">On this device</string>
+    <string name="trusted_stores_other">Other stores</string>
     <string name="auto_detach_channel">Automatic detaching</string>
     <plurals name="auto_detach_notification">
         <item quantity="one">Detached %d new app</item>

@@ -34,6 +34,8 @@
     <string name="trusted_stores">Ерекше дүкендер</string>
     <string name="trusted_stores_summary">Бұл дүкендердің қолданбалары автоматты түрде ажыратылмайды</string>
     <string name="trusted_stores_text">Белгіленген дүкендер орнатқан қолданбалар автоматты түрде ажыратылмайды.</string>
+    <string name="trusted_stores_on_device">Осы құрылғыда</string>
+    <string name="trusted_stores_other">Басқа дүкендер</string>
     <string name="auto_detach_channel">Автоматты ажырату</string>
     <plurals name="auto_detach_notification">
         <item quantity="one">%d жаңа қолданба ажыратылды</item>
