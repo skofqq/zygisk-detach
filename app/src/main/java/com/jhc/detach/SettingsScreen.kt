@@ -731,6 +731,7 @@ private fun TrustedStoresDialog(onDismiss: () -> Unit) {
                                 .padding(vertical = 8.dp)
                         ) {
                             Checkbox(checked = pkg in trusted, onCheckedChange = null)
+                            StoreIcon(pkg, label, 32.dp, Modifier.padding(start = 8.dp))
                             Column(Modifier.padding(start = 12.dp)) {
                                 Text(label, style = MaterialTheme.typography.bodyLarge)
                                 if (label != pkg) Text(

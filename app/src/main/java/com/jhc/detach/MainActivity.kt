@@ -155,6 +155,8 @@ class DetachedApp(
     val fromElsewhere: Boolean = false,
     /** Name of the store that installed it, when it's a known one other than Play. */
     val storeName: String? = null,
+    /** Package of that store, for its icon. */
+    val store: String? = null,
 ) {
     var detached by mutableStateOf(detached)
 
@@ -293,6 +295,7 @@ private fun loadApps(context: Context, packageManager: PackageManager, userManag
                 fromElsewhere = !system && it.packageName != context.packageName &&
                         installer !in AutoDetach.PLAY_BUILDS,
                 storeName = installer?.takeIf { it != PLAY_STORE }?.let { AutoDetach.KNOWN_STORES[it] },
+                store = installer?.takeIf { it != PLAY_STORE && it in AutoDetach.KNOWN_STORES },
             )
         }
     }.toMutableList()
@@ -410,12 +413,19 @@ private fun AppRow(
                                 .alignByBaseline()
                                 .padding(end = 6.dp)
                         ) {
-                            Text(
-                                app.storeName ?: stringResource(R.string.label_not_from_play),
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 8.dp)
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(start = if (app.store != null) 3.dp else 8.dp, end = 8.dp)
+                            ) {
+                                if (app.store != null && app.storeName != null) {
+                                    StoreIcon(app.store, app.storeName, 14.dp, Modifier.padding(end = 4.dp))
+                                }
+                                Text(
+                                    app.storeName ?: stringResource(R.string.label_not_from_play),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                     if (app.otherProfile) {
