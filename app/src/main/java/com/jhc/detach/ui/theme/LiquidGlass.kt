@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -47,9 +48,11 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import android.graphics.RenderEffect as PlatformRenderEffect
 import android.graphics.Shader as PlatformShader
+import kotlin.math.roundToInt
 
 /*
  * "Liquid glass" surfaces, frosted like the user's reference app Boxy.
@@ -115,7 +118,7 @@ data class GlassStyle(
          * Floating pills and buttons: milky, nearly opaque glass, so labels always read and the
          * page behind is only a soft hint of colour.
          */
-        val Pill = GlassStyle(blur = 32.dp, tintLight = 0.84f, tintDark = 0.9f)
+        val Pill = GlassStyle(blur = 32.dp, tintLight = 0.84f, tintDark = 0.93f)
 
         /** Text fields: a little more body, so typed text never competes with the page. */
         val Field = GlassStyle(blur = 32.dp, tintLight = 0.9f, tintDark = 0.94f)
@@ -202,13 +205,19 @@ fun Modifier.glassBackground(backdrop: GlassBackdrop, tint: Color, tintAlpha: Fl
             val source = backdrop.origin
             if (origin.isSpecified && source.isSpecified) {
                 val radius = blur.toPx()
+                // the layer reaches past this element so the blur near its edges averages the real
+                // page instead of a stretched edge row; what spills over is clipped off below
+                val pad = (radius * 2f).roundToInt()
                 layer.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
-                layer.record {
+                layer.clip = true
+                layer.record(IntSize(size.width.roundToInt() + 2 * pad, size.height.roundToInt() + 2 * pad)) {
                     // opaque base: the parts of the page that have nothing drawn
                     drawRect(base)
-                    translate(source.x - origin.x, source.y - origin.y) { drawLayer(backdrop.layer) }
+                    translate(source.x - origin.x + pad, source.y - origin.y + pad) { drawLayer(backdrop.layer) }
                 }
-                drawLayer(layer)
+                clipRect {
+                    translate(-pad.toFloat(), -pad.toFloat()) { drawLayer(layer) }
+                }
             }
             drawRect(tint.copy(alpha = if (origin.isSpecified && source.isSpecified) tintAlpha else 1f))
         }
