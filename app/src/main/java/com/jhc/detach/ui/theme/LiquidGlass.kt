@@ -1,12 +1,16 @@
 // Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0).
 package com.jhc.detach.ui.theme
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.RuntimeShader
 import android.os.Build
 import android.view.View
-import android.view.WindowManager
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -19,6 +23,8 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,13 +49,13 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindowProvider
 import android.graphics.RenderEffect as PlatformRenderEffect
 import android.graphics.Shader as PlatformShader
 
@@ -108,15 +114,15 @@ fun Modifier.glassSource(backdrop: GlassBackdrop?): Modifier =
 /** How a glass surface bends and lights the backdrop. */
 @Stable
 data class GlassStyle(
-    val blur: Dp = 12.dp,
+    val blur: Dp = 5.dp,
     /** How far the picture is pulled in at the very edge. */
-    val refraction: Dp = 10.dp,
+    val refraction: Dp = 22.dp,
     /** Width of the band near the edge where the bending happens. */
-    val refractionBand: Dp = 18.dp,
+    val refractionBand: Dp = 24.dp,
     /** Opacity of the light rim, 0 for none. */
     val highlight: Float = 0.55f,
     /** How much of the surface color covers the blurred backdrop. */
-    val tintAlpha: Float = 0.55f,
+    val tintAlpha: Float = 0.5f,
 ) {
     companion object {
         /** Floating pills and buttons. */
@@ -298,9 +304,15 @@ half4 main(float2 p) {
     else n = float2(0.0, 1.0);
     n *= sign(c + 0.0001);
 
+    // lens profile: flat in the middle, curving fast toward the rim
     float t = clamp(1.0 - inside / max(band, 1.0), 0.0, 1.0);
-    float bend = t * t * refraction;
-    half4 col = content.eval(p - n * bend);
+    float bend = (1.0 - sqrt(max(1.0 - t * t, 0.0))) * refraction;
+    float2 sp = p - n * bend;
+    // a touch of dispersion right at the rim, as thick glass does
+    float2 fringe = n * bend * 0.08;
+    half4 col = content.eval(sp);
+    col.r = content.eval(sp + fringe).r;
+    col.b = content.eval(sp - fringe).b;
 
     col.rgb = mix(col.rgb, half3(tint.rgb), half(tint.a));
 
@@ -355,13 +367,10 @@ fun glassTopAppBarColors(backdrop: GlassBackdrop?): TopAppBarColors =
         scrolledContainerColor = Color.Transparent,
     )
 
-/** Whether sheets can blur the page behind them: Android 12+ with cross-window blur allowed. */
+/** Whether sheets can blur the page behind them: RenderEffect needs Android 12. */
 @Composable
-private fun sheetBlurAvailable(): Boolean {
-    if (!AppTheme.liquidGlass || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
-    val context = LocalView.current.context
-    return remember(context) { context.getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled }
-}
+private fun sheetBlurAvailable(): Boolean =
+    AppTheme.liquidGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 /**
  * Container color for a ModalBottomSheet: translucent when the page behind it gets blurred
@@ -370,28 +379,38 @@ private fun sheetBlurAvailable(): Boolean {
 @Composable
 fun glassSheetContainerColor(): Color {
     val base = MaterialTheme.colorScheme.surfaceContainerLow
-    return if (sheetBlurAvailable()) base.copy(alpha = 0.78f) else base
+    return if (sheetBlurAvailable()) base.copy(alpha = 0.8f) else base
 }
 
-/** Call inside a ModalBottomSheet's content: blurs everything behind the sheet's window. */
+/**
+ * Call inside a ModalBottomSheet's content: blurs the activity's page while the sheet is open.
+ * The blur is drawn by the app (RenderEffect on the page view), not by the system compositor,
+ * so it needs no cross-window blur support and has no dithering.
+ */
 @Composable
 fun SheetBlurBehind() {
     if (!sheetBlurAvailable() || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-    val view = LocalView.current
-    val window = remember(view) { view.dialogWindow() } ?: return
-    val radius = with(LocalDensity.current) { 28.dp.roundToPx() }
-    DisposableEffect(window, radius) {
-        window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-        window.attributes = window.attributes.apply { blurBehindRadius = radius }
-        onDispose { }
+    val page = LocalContext.current.findActivity()?.findViewById<View>(android.R.id.content) ?: return
+    val radius = with(LocalDensity.current) { 24.dp.toPx() }
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { progress.animateTo(1f, tween(300)) }
+    val r = progress.value * radius
+    DisposableEffect(page) {
+        onDispose { page.setRenderEffect(null) }
+    }
+    SideEffect {
+        page.setRenderEffect(
+            if (r < 0.5f) null
+            else PlatformRenderEffect.createBlurEffect(r, r, PlatformShader.TileMode.CLAMP)
+        )
     }
 }
 
-private fun View.dialogWindow(): android.view.Window? {
-    var v: Any? = this
-    while (v is View) {
-        if (v is DialogWindowProvider) return v.window
-        v = v.parent
+private fun Context.findActivity(): Activity? {
+    var c: Context? = this
+    while (c is ContextWrapper) {
+        if (c is Activity) return c
+        c = c.baseContext
     }
     return null
 }
