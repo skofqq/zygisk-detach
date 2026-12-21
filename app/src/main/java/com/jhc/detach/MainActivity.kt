@@ -170,7 +170,7 @@ class AppIcons(
     /** Decodes every icon not cached yet; call off the main thread. */
     fun preload(apps: List<DetachedApp>) {
         for (app in apps) {
-            if (app.profileIcon == null && app.packageName !in cache) cache.putIfAbsent(app.packageName, load(app))
+            if (app.profileIcon == null && !cache.containsKey(app.packageName)) cache.putIfAbsent(app.packageName, load(app))
         }
     }
 
