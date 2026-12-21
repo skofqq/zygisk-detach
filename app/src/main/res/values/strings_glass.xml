@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="settings_liquid_glass">Liquid glass</string>
+    <string name="settings_liquid_glass_summary">Translucent, blurred bars and buttons</string>
+    <string name="settings_liquid_glass_summary_legacy">Translucent bars and buttons (blur needs Android 12)</string>
+</resources>

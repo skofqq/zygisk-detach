@@ -2,6 +2,16 @@
 
 Each `## <version>` section becomes the notes of that GitHub release, and the in-app updater shows them before installing. Write them for users, newest version on top.
 
+## 1.12
+
+### English
+
+- Liquid glass (Settings → Appearance, off by default): the bottom bar, the search button and field become milky frosted glass with a thin light rim, the page scrolling under the top bar dissolves into a soft blur, and the page behind the preset sheet is blurred. Needs Android 12 for the blur; on older versions the bars are simply translucent
+
+### Русский
+
+- Жидкое стекло (Настройки → Оформление, по умолчанию выключено): нижняя панель, кнопка и поле поиска становятся молочным матовым стеклом с тонкой светлой кромкой, страница под верхней панелью мягко размывается, а за листом пресета размыт фон. Размытие работает с Android 12, на более старых версиях панели просто полупрозрачные
+
 ## 1.11
 
 ### English

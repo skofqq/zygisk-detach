@@ -30,6 +30,9 @@ object AppTheme {
         private set
     var dynamicColor by mutableStateOf(true)
         private set
+    /** Translucent, blurred bars and buttons ("liquid glass"); off by default. */
+    var liquidGlass by mutableStateOf(false)
+        private set
 
     fun init(context: Context) {
         if (::prefs.isInitialized) return
@@ -38,6 +41,7 @@ object AppTheme {
         mode = ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme", null) }
             ?: ThemeMode.SYSTEM
         dynamicColor = prefs.getBoolean("dynamic_color", true)
+        liquidGlass = prefs.getBoolean("liquid_glass", false)
     }
 
     fun updateMode(value: ThemeMode) {
@@ -52,6 +56,11 @@ object AppTheme {
     fun updateDynamicColor(value: Boolean) {
         dynamicColor = value
         prefs.edit().putBoolean("dynamic_color", value).apply()
+    }
+
+    fun updateLiquidGlass(value: Boolean) {
+        liquidGlass = value
+        prefs.edit().putBoolean("liquid_glass", value).apply()
     }
 
     @Composable

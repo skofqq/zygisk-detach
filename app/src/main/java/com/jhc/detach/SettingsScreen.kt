@@ -93,6 +93,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.graphics.drawable.toBitmap
 import com.jhc.detach.ui.theme.AppTheme
+import com.jhc.detach.ui.theme.GlassBlurSupported
+import com.jhc.detach.ui.theme.GlassTopBar
+import com.jhc.detach.ui.theme.glassSource
+import com.jhc.detach.ui.theme.glassTopAppBarColors
+import com.jhc.detach.ui.theme.rememberGlassBackdrop
 import com.jhc.detach.ui.theme.ThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -367,21 +372,25 @@ private fun SettingsContent(
         }
     }
 
+    val backdrop = rememberGlassBackdrop()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.settings)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back)
-                        )
-                    }
-                },
-                scrollBehavior = scrollBehavior
-            )
+            GlassTopBar(backdrop, scrolled = { scrollBehavior.state.overlappedFraction }) {
+                LargeFlexibleTopAppBar(
+                    title = { Text(stringResource(R.string.settings)) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.action_back)
+                            )
+                        }
+                    },
+                    colors = glassTopAppBarColors(backdrop),
+                    scrollBehavior = scrollBehavior
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
@@ -393,7 +402,10 @@ private fun SettingsContent(
                 end = 16.dp
             ),
             verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .glassSource(backdrop)
+                .then(if (backdrop != null) Modifier.background(MaterialTheme.colorScheme.background) else Modifier)
         ) {
             item(key = "hero") {
                 HeroCard(
@@ -546,7 +558,7 @@ private val ThemeMode.icon: Int
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun LazyListScope.appearanceGroup() {
     groupTitle(R.string.settings_appearance)
-    val count = if (AppTheme.supportsDynamicColor) 2 else 1
+    val count = if (AppTheme.supportsDynamicColor) 3 else 2
     item(key = "theme") {
         Surface(
             shape = segmentShape(0, count),
@@ -637,6 +649,48 @@ private fun LazyListScope.appearanceGroup() {
                         checked = AppTheme.dynamicColor,
                         onCheckedChange = null,
                         thumbContent = if (AppTheme.dynamicColor) {
+                            {
+                                Icon(
+                                    Icons.Filled.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        } else null
+                    )
+                },
+            )
+        }
+    }
+    item(key = "liquid-glass") {
+        Surface(
+            shape = segmentShape(count - 1, count),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = AppTheme.liquidGlass,
+                    role = Role.Switch,
+                    onValueChange = AppTheme::updateLiquidGlass
+                )
+        ) {
+            ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                leadingContent = { RowIcon(ImageVector.vectorResource(R.drawable.ic_liquid_glass)) },
+                headlineContent = { Text(stringResource(R.string.settings_liquid_glass)) },
+                supportingContent = {
+                    Text(
+                        stringResource(
+                            if (GlassBlurSupported) R.string.settings_liquid_glass_summary
+                            else R.string.settings_liquid_glass_summary_legacy
+                        )
+                    )
+                },
+                trailingContent = {
+                    Switch(
+                        checked = AppTheme.liquidGlass,
+                        onCheckedChange = null,
+                        thumbContent = if (AppTheme.liquidGlass) {
                             {
                                 Icon(
                                     Icons.Filled.Check,

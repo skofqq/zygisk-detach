@@ -120,6 +120,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.jhc.detach.ui.theme.SheetBlurBehind
+import com.jhc.detach.ui.theme.glassSheetContainerColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -699,7 +701,9 @@ private fun PresetSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = glassSheetContainerColor(),
     ) {
+        SheetBlurBehind()
         Column(Modifier.navigationBarsPadding()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

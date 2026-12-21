@@ -135,6 +135,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.jhc.detach.ui.theme.GlassStyle
+import com.jhc.detach.ui.theme.GlassSurface
+import com.jhc.detach.ui.theme.GlassTopBar
+import com.jhc.detach.ui.theme.ProvideGlassBackdrop
+import com.jhc.detach.ui.theme.glassSource
+import com.jhc.detach.ui.theme.glassTopAppBarColors
+import com.jhc.detach.ui.theme.rememberGlassBackdrop
 import com.jhc.detach.ui.theme.AppTheme
 import com.jhc.detach.ui.theme.ZygiskdetachTheme
 import com.topjohnwu.superuser.Shell
@@ -579,7 +586,7 @@ private fun BottomBar(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     SectionsPill(source, onSourceChange, Modifier.weight(1f, fill = false))
-                    Surface(
+                    GlassSurface(
                         onClick = onSearchOpen,
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -619,7 +626,7 @@ private fun BottomBar(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SectionsPill(source: AppSource, onSourceChange: (AppSource) -> Unit, modifier: Modifier = Modifier) {
-    Surface(
+    GlassSurface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         shadowElevation = 6.dp,
@@ -687,10 +694,11 @@ private fun SearchPill(query: String, onQueryChange: (String) -> Unit, onClose: 
         focusRequester.requestFocus()
         keyboard?.show()
     }
-    Surface(
+    GlassSurface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         shadowElevation = 6.dp,
+        style = GlassStyle.Field,
         modifier = Modifier.fillMaxWidth()
     ) {
         TextField(
@@ -922,10 +930,13 @@ private fun DetachScreen(
     }
     val onLongClick: (DetachedApp) -> Unit = { app -> context.openInPlayStore(app.packageName) }
 
+    val backdrop = rememberGlassBackdrop()
     Box {
+    ProvideGlassBackdrop(backdrop) {
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
+            GlassTopBar(backdrop, scrolled = { scrollBehavior.state.overlappedFraction }) {
             LargeFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 subtitle = {
@@ -948,8 +959,10 @@ private fun DetachScreen(
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
                     }
                 },
+                colors = glassTopAppBarColors(backdrop),
                 scrollBehavior = scrollBehavior
             )
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
@@ -983,6 +996,12 @@ private fun DetachScreen(
             }
         }
     ) { innerPadding ->
+        Box(
+            Modifier
+                .fillMaxSize()
+                .glassSource(backdrop)
+                .then(if (backdrop != null) Modifier.background(MaterialTheme.colorScheme.background) else Modifier)
+        ) {
         when (val s = state) {
             // centered on the whole window, where the splash icon was
             LoadState.Loading -> Box(
@@ -1038,6 +1057,8 @@ private fun DetachScreen(
                 },
             )
         }
+        }
+    }
     }
     OverlayPage(visible = showPresets, onBack = { showPresets = false }) {
         PresetsScreen(
