@@ -263,7 +263,13 @@ internal object ModuleScan {
 }
 
 /** A preset made by the user. */
-internal data class CustomPreset(val id: String, val name: String, val packages: List<String>)
+internal data class CustomPreset(
+    val id: String,
+    val name: String,
+    val packages: List<String>,
+    /** Optional, set by preset lists shared through a subscription. */
+    val description: String? = null,
+)
 
 /** The user's own presets, kept in SharedPreferences as JSON and observed by Compose. */
 internal object PresetStore {
@@ -285,8 +291,8 @@ internal object PresetStore {
         persist()
     }
 
-    fun create(name: String, packages: List<String>): CustomPreset =
-        CustomPreset(UUID.randomUUID().toString(), name, packages.distinct()).also { save(it) }
+    fun create(name: String, packages: List<String>, description: String? = null): CustomPreset =
+        CustomPreset(UUID.randomUUID().toString(), name, packages.distinct(), description).also { save(it) }
 
     fun delete(id: String) {
         custom.removeAll { it.id == id }
@@ -304,6 +310,7 @@ internal object PresetStore {
             presets.forEach { preset ->
                 put(JSONObject()
                     .put("name", preset.name)
+                    .apply { preset.description?.let { put("description", it) } }
                     .put("packages", JSONArray(preset.packages)))
             }
         })
@@ -320,6 +327,7 @@ internal object PresetStore {
                 CustomPreset(
                     id = item.optString("id").ifEmpty { UUID.randomUUID().toString() },
                     name = item.getString("name").trim(),
+                    description = item.optString("description").trim().takeIf { it.isNotEmpty() },
                     packages = (0 until packages.length()).map { packages.getString(it).trim() }
                         .filter { PACKAGE_NAME.matches(it) }
                         .distinct(),

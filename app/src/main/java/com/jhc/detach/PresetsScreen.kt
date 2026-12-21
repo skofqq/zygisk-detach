@@ -6,6 +6,22 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.IntOffset
+import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -76,7 +92,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.toShape
@@ -119,6 +134,8 @@ private class PresetView(
     val custom: CustomPreset? = null,
     /** Found among the installed root modules. */
     val detected: Boolean = false,
+    /** Comes from a subscription: read-only, like the built-in ones. */
+    val subscription: Subscription? = null,
 )
 
 @Composable
@@ -131,7 +148,13 @@ private fun BuiltinPreset.view() = PresetView(
 )
 
 /** A preset being edited: [id] is null for a new one. */
-private class EditorRequest(val id: String?, val name: String, val packages: List<String>)
+private class EditorRequest(
+    val id: String?,
+    val name: String,
+    val packages: List<String>,
+    /** Kept as is: the editor doesn't change it. */
+    val description: String? = null,
+)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -141,8 +164,8 @@ internal fun PresetsScreen(
     /** Apps patched through root modules, found when the list loaded. */
     moduleApps: List<ModuleApp>,
     onBack: () -> Unit,
-    /** Apps were marked for detaching; the main screen tells how to apply them. */
-    onMarked: (count: Int) -> Unit,
+    /** Detach these apps now, on top of what is detached already. */
+    onDetach: (packages: List<String>) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -158,6 +181,9 @@ internal fun PresetsScreen(
         editorOpen = true
     }
     var menu by remember { mutableStateOf(false) }
+    var addingSubscription by remember { mutableStateOf(false) }
+    // lists that got old are fetched again in the background each time the screen opens
+    LaunchedEffect(Unit) { SubscriptionStore.refreshAll(onlyStale = true) }
 
     fun showResult(result: PresetStore.Result) {
         val message = when (result) {
@@ -186,7 +212,7 @@ internal fun PresetsScreen(
 
     val detachedNow = apps.filter { it.detached }.map { it.packageName }
     val customViews = PresetStore.custom.map { preset ->
-        PresetView("custom-${preset.id}", preset.name, null, preset.packages, custom = preset)
+        PresetView("custom-${preset.id}", preset.name, preset.description, preset.packages, custom = preset)
     }
     val builtinViews = BuiltinPreset.entries.map { it.view() }
 
@@ -234,6 +260,29 @@ internal fun PresetsScreen(
                                     }
                                 )
                                 DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.subscriptions_add)) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_link), null) },
+                                    onClick = {
+                                        menu = false
+                                        addingSubscription = true
+                                    }
+                                )
+                                if (SubscriptionStore.subscriptions.isNotEmpty()) DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.subscriptions_refresh_all)) },
+                                    leadingIcon = { Icon(Icons.Filled.Refresh, null) },
+                                    onClick = {
+                                        menu = false
+                                        scope.launch {
+                                            val total = SubscriptionStore.subscriptions.size
+                                            val ok = SubscriptionStore.refreshAll(onlyStale = false)
+                                            snackbarHostState.showSnackbar(
+                                                if (ok == total) context.getString(R.string.subscriptions_refreshed)
+                                                else context.getString(R.string.subscriptions_refresh_failed_some, total - ok)
+                                            )
+                                        }
+                                    }
+                                )
+                                DropdownMenuItem(
                                     text = { Text(stringResource(R.string.presets_import)) },
                                     leadingIcon = { Icon(painterResource(R.drawable.ic_download), null) },
                                     onClick = {
@@ -262,7 +311,7 @@ internal fun PresetsScreen(
                 contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding(),
                     // room for the floating button over the last card
-                    bottom = innerPadding.calculateBottomPadding() + 120.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 144.dp,
                     start = 16.dp,
                     end = 16.dp
                 ),
@@ -286,6 +335,53 @@ internal fun PresetsScreen(
                     }
                 } else {
                     presetCards(customViews, byPackage, icons) { opened = it }
+                }
+                sectionTitle("subscriptions", R.string.subscriptions)
+                if (SubscriptionStore.subscriptions.isEmpty()) {
+                    item(key = "subscriptions-empty") {
+                        EmptySubscriptions(onAdd = { addingSubscription = true })
+                    }
+                }
+                SubscriptionStore.subscriptions.forEach { subscription ->
+                    val views = subscription.presets.mapIndexed { i, preset ->
+                        PresetView(
+                            key = "sub-${subscription.id}-$i",
+                            title = preset.name.ifEmpty { subscription.name },
+                            description = preset.description,
+                            packages = preset.packages,
+                            subscription = subscription,
+                        )
+                    }
+                    item(key = "sub-${subscription.id}") {
+                        SubscriptionHeader(
+                            subscription = subscription,
+                            refreshing = SubscriptionStore.refreshing[subscription.id] == true,
+                            last = views.isEmpty(),
+                            onRefresh = {
+                                scope.launch {
+                                    val result = SubscriptionStore.refresh(subscription.id)
+                                    if (result !is SubscriptionStore.Result.Updated) {
+                                        snackbarHostState.showSnackbar(context.subscriptionMessage(result))
+                                    }
+                                }
+                            },
+                            onRemove = {
+                                val index = SubscriptionStore.subscriptions.indexOf(subscription)
+                                SubscriptionStore.remove(subscription.id)
+                                scope.launch {
+                                    val result = snackbarHostState.showSnackbar(
+                                        context.getString(R.string.subscriptions_removed, subscription.name),
+                                        actionLabel = context.getString(R.string.action_undo),
+                                        duration = SnackbarDuration.Long,
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) {
+                                        SubscriptionStore.restore(subscription, index)
+                                    }
+                                }
+                            },
+                        )
+                    }
+                    presetCards(views, byPackage, icons, offset = 1) { opened = it }
                 }
                 PresetCategory.entries.forEach { category ->
                     sectionTitle(category.name, category.title)
@@ -311,18 +407,23 @@ internal fun PresetsScreen(
                 byPackage = byPackage,
                 icons = icons,
                 onDismiss = { opened = null },
-                onMark = { packages ->
-                    packages.forEach { byPackage[it]?.detached = true }
+                onDetach = { packages ->
                     opened = null
-                    onMarked(packages.size)
+                    onDetach(packages)
                 },
                 onEdit = { custom ->
                     opened = null
-                    openEditor(EditorRequest(custom.id, custom.name, custom.packages))
+                    openEditor(EditorRequest(custom.id, custom.name, custom.packages, custom.description))
                 },
                 onCopy = {
                     opened = null
-                    openEditor(EditorRequest(null, preset.title, preset.packages))
+                    openEditor(
+                        EditorRequest(
+                            null, preset.title, preset.packages,
+                            // a subscription preset's own text; built-in descriptions name their apps
+                            description = if (preset.subscription != null) preset.description else null,
+                        )
+                    )
                 },
                 onDelete = { custom ->
                     opened = null
@@ -339,6 +440,23 @@ internal fun PresetsScreen(
             )
         }
 
+        if (addingSubscription) {
+            AddSubscriptionDialog(
+                onDismiss = { addingSubscription = false },
+                onAdded = { subscription ->
+                    addingSubscription = false
+                    scope.launch {
+                        snackbarHostState.showSnackbar(
+                            context.resources.getQuantityString(
+                                R.plurals.subscriptions_added, subscription.presets.size,
+                                subscription.name, subscription.presets.size
+                            )
+                        )
+                    }
+                },
+            )
+        }
+
         // the editor sits over the presets list and closes first on back
         OverlayPage(visible = editorOpen, onBack = { editorOpen = false }) {
             editing?.let { request ->
@@ -348,8 +466,8 @@ internal fun PresetsScreen(
                     icons = icons,
                     onCancel = { editorOpen = false },
                     onSave = { name, packages ->
-                        if (request.id == null) PresetStore.create(name, packages)
-                        else PresetStore.save(CustomPreset(request.id, name, packages))
+                        if (request.id == null) PresetStore.create(name, packages, request.description)
+                        else PresetStore.save(CustomPreset(request.id, name, packages, request.description))
                         editorOpen = false
                         scope.launch {
                             snackbarHostState.showSnackbar(context.getString(R.string.presets_saved, name))
@@ -420,17 +538,23 @@ private fun LazyListScope.presetCards(
     presets: List<PresetView>,
     byPackage: Map<String, DetachedApp>,
     icons: AppIcons,
+    /** Items above the cards that belong to the same group, such as a subscription header. */
+    offset: Int = 0,
     onOpen: (PresetView) -> Unit,
 ) {
     itemsIndexed(presets, key = { _, preset -> preset.key }) { index, preset ->
         val installed = installedOf(preset, byPackage)
         val allDetached = installed.isNotEmpty() && installed.all { it.detached }
         Surface(
-            shape = segmentShape(index, presets.size),
+            shape = segmentShape(index + offset, presets.size + offset),
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier
                 .fillMaxWidth()
-                .animateItem()
+                .animateItem(
+                    fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                    placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                    fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                )
                 .clickable { onOpen(preset) }
         ) {
             ListItem(
@@ -490,6 +614,7 @@ private fun PresetBadge(preset: PresetView, index: Int, size: Int = 48) {
                 when {
                     brand -> Color.White
                     preset.detected -> MaterialTheme.colorScheme.primary
+                    preset.subscription != null -> MaterialTheme.colorScheme.secondaryContainer
                     builtin == null -> MaterialTheme.colorScheme.tertiaryContainer
                     region -> MaterialTheme.colorScheme.secondaryContainer
                     else -> MaterialTheme.colorScheme.primaryContainer
@@ -512,7 +637,8 @@ private fun PresetBadge(preset: PresetView, index: Int, size: Int = 48) {
             else -> Text(
                 preset.title.trim().take(1).uppercase(),
                 style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onTertiaryContainer
+                color = if (preset.subscription != null) MaterialTheme.colorScheme.onSecondaryContainer
+                else MaterialTheme.colorScheme.onTertiaryContainer
             )
         }
     }
@@ -549,22 +675,27 @@ private fun PresetSheet(
     byPackage: Map<String, DetachedApp>,
     icons: AppIcons,
     onDismiss: () -> Unit,
-    onMark: (List<String>) -> Unit,
+    onDetach: (List<String>) -> Unit,
     onEdit: (CustomPreset) -> Unit,
     onCopy: () -> Unit,
     onDelete: (CustomPreset) -> Unit,
 ) {
-    // apps that can still be marked are picked by default; the rest are shown for reference
+    // apps that can still be detached are picked by default; the rest are shown for reference,
+    // the already detached ones at the very end
     val markable = preset.packages.filter { byPackage[it]?.let { app -> app.installed && !app.detached } == true }
     val selected = remember(preset.key) { markable.toMutableStateList() }
     val order = preset.packages.sortedBy { pkg ->
         val app = byPackage[pkg]
         when {
-            app == null || !app.installed -> 2
-            app.detached -> 1
+            app == null || !app.installed -> 1
+            app.detached -> 2
             else -> 0
         }
     }
+    val isDone = { pkg: String -> byPackage[pkg]?.let { it.installed && it.detached } == true }
+    val active = order.filterNot(isDone)
+    val done = order.filter(isDone)
+    val allDetached = markable.isEmpty() && done.isNotEmpty()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -621,40 +752,80 @@ private fun PresetSheet(
                     .weight(1f, fill = false)
                     .heightIn(max = 480.dp)
             ) {
-                itemsIndexed(order, key = { _, pkg -> pkg }) { index, pkg ->
-                    val app = byPackage[pkg]
-                    val canMark = pkg in markable
-                    PickRow(
-                        label = appName(pkg, app),
-                        packageName = pkg,
-                        note = when {
-                            app == null || !app.installed -> stringResource(R.string.presets_app_missing)
-                            app.detached -> stringResource(R.string.presets_app_detached)
-                            else -> null
-                        },
-                        icon = { AppIconOrPlaceholder(app, icons) },
-                        checked = if (canMark) pkg in selected else app?.detached == true,
-                        enabled = canMark,
-                        shape = segmentShape(index, order.size),
-                        onCheckedChange = { if (it) selected += pkg else selected -= pkg },
-                    )
+                pickGroup(active, "active", byPackage, icons, markable, selected)
+                if (done.isNotEmpty()) {
+                    item(key = "detached-title") {
+                        Text(
+                            stringResource(R.string.presets_section_detached),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .animateItem()
+                                .padding(start = 12.dp, top = if (active.isEmpty()) 0.dp else 12.dp, bottom = 6.dp)
+                        )
+                    }
                 }
+                pickGroup(done, "detached", byPackage, icons, markable, selected)
             }
             Button(
-                onClick = { onMark(selected.toList()) },
+                onClick = { onDetach(selected.toList()) },
                 enabled = selected.isNotEmpty(),
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp, vertical = 16.dp)
                     .height(56.dp)
             ) {
-                Text(
-                    if (markable.isEmpty()) stringResource(R.string.presets_nothing_to_mark)
-                    else pluralStringResource(R.plurals.presets_mark, selected.size, selected.size),
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                val label = when {
+                    allDetached -> stringResource(R.string.presets_all_detached_short)
+                    markable.isEmpty() -> stringResource(R.string.presets_nothing_to_detach)
+                    else -> pluralStringResource(R.plurals.presets_detach, selected.size, selected.size)
+                }
+                // the count rolls like a counter when apps are picked or unpicked
+                val slide = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
+                AnimatedContent(
+                    targetState = label,
+                    transitionSpec = {
+                        (slideInVertically(slide) { it / 2 } + fadeIn()) togetherWith
+                                (slideOutVertically(slide) { -it / 2 } + fadeOut())
+                    },
+                    label = "detach-label",
+                ) { text ->
+                    Text(text, style = MaterialTheme.typography.titleMedium)
+                }
             }
         }
+    }
+}
+
+/** Rows of a preset sheet; each group has its own rounded corners. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun LazyListScope.pickGroup(
+    packages: List<String>,
+    group: String,
+    byPackage: Map<String, DetachedApp>,
+    icons: AppIcons,
+    markable: List<String>,
+    selected: MutableList<String>,
+) {
+    itemsIndexed(packages, key = { _, pkg -> "$group-$pkg" }) { index, pkg ->
+        val app = byPackage[pkg]
+        val canMark = pkg in markable
+        PickRow(
+            label = appName(pkg, app),
+            packageName = pkg,
+            note = when {
+                app == null || !app.installed -> stringResource(R.string.presets_app_missing)
+                app.detached -> stringResource(R.string.presets_app_detached)
+                else -> null
+            },
+            icon = { AppIconOrPlaceholder(app, icons) },
+            checked = if (canMark) pkg in selected else app?.detached == true,
+            enabled = canMark,
+            shape = segmentShape(index, packages.size),
+            onCheckedChange = { if (it) selected += pkg else selected -= pkg },
+            modifier = Modifier.animateItem(placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
+        )
     }
 }
 
@@ -706,7 +877,7 @@ private fun PickRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PresetEditor(
     request: EditorRequest,
@@ -741,15 +912,32 @@ private fun PresetEditor(
     val typed = query.trim()
     val canAddTyped = PACKAGE_NAME.matches(typed) && typed !in candidates
     val canSave = name.isNotBlank() && selected.isNotEmpty()
+    // why Save is grey: shown under the name until both are there
+    val saveHint = when {
+        name.isBlank() && selected.isEmpty() -> R.string.presets_hint_name_and_apps
+        name.isBlank() -> R.string.presets_hint_name
+        selected.isEmpty() -> R.string.presets_hint_apps
+        else -> 0
+    }
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
+            MediumFlexibleTopAppBar(
                 title = {
                     Text(
                         stringResource(if (request.id == null) R.string.presets_new else R.string.presets_edit_title)
                     )
                 },
+                subtitle = {
+                    Text(
+                        if (name.isBlank()) stringResource(R.string.presets_untitled) else name.trim(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     IconButton(onClick = onCancel) {
                         Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_cancel))
@@ -759,8 +947,13 @@ private fun PresetEditor(
                     Button(
                         onClick = { onSave(name.trim(), selected.toList()) },
                         enabled = canSave,
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.padding(end = 8.dp)
-                    ) { Text(stringResource(R.string.action_save)) }
+                    ) {
+                        Icon(Icons.Filled.Check, null, Modifier.size(ButtonDefaults.IconSize))
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        Text(stringResource(R.string.action_save))
+                    }
                 },
             )
         },
@@ -785,10 +978,39 @@ private fun PresetEditor(
                     singleLine = true,
                     shape = MaterialTheme.shapes.large,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp)
+                    modifier = Modifier.fillMaxWidth()
                 )
+            }
+            item(key = "save-hint") {
+                Column {
+                    // tells why Save is not available yet; folds away with a spring once it is
+                    AnimatedVisibility(
+                        visible = saveHint != 0,
+                        enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(),
+                        exit = shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(),
+                    ) {
+                        var lastHint by remember { mutableStateOf(saveHint) }
+                        if (saveHint != 0) lastHint = saveHint
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                stringResource(lastHint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
             }
             item(key = "search") {
                 TextField(
@@ -835,6 +1057,11 @@ private fun PresetEditor(
                     )
                 }
             }
+            if (selected.isEmpty() && query.isBlank() && !onlySelected) {
+                item(key = "pick-empty") {
+                    EditorEmptyState(Modifier.animateItem())
+                }
+            }
             if (canAddTyped) {
                 item(key = "add-typed") {
                     Surface(
@@ -861,7 +1088,10 @@ private fun PresetEditor(
             if (shown.isEmpty() && !canAddTyped) {
                 item(key = "empty") {
                     Text(
-                        stringResource(R.string.no_apps),
+                        stringResource(
+                            if (onlySelected && selected.isEmpty()) R.string.presets_none_selected
+                            else R.string.no_apps
+                        ),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(24.dp)
@@ -879,7 +1109,282 @@ private fun PresetEditor(
                     enabled = true,
                     shape = segmentShape(index, shown.size),
                     onCheckedChange = { if (it) selected += pkg else selected -= pkg },
-                    modifier = Modifier.animateItem()
+                    modifier = Modifier.animateItem(
+                        fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                        placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                    )
+                )
+            }
+        }
+    }
+}
+
+private fun Context.subscriptionMessage(result: SubscriptionStore.Result): String = when (result) {
+    is SubscriptionStore.Result.Added -> resources.getQuantityString(
+        R.plurals.subscriptions_added, result.subscription.presets.size,
+        result.subscription.name, result.subscription.presets.size
+    )
+    is SubscriptionStore.Result.Updated -> getString(R.string.subscriptions_refreshed)
+    SubscriptionStore.Result.AlreadyAdded -> getString(R.string.subscriptions_already)
+    SubscriptionStore.Result.InvalidLink -> getString(R.string.subscriptions_invalid_link)
+    SubscriptionStore.Result.InvalidFile -> getString(R.string.subscriptions_invalid_file)
+    is SubscriptionStore.Result.Failed -> getString(R.string.subscriptions_failed, result.message)
+}
+
+@Composable
+private fun EmptySubscriptions(onAdd: () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Text(
+                stringResource(R.string.subscriptions_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FilledTonalButton(onClick = onAdd, modifier = Modifier.padding(top = 12.dp)) {
+                Icon(painterResource(R.drawable.ic_link), null, Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(stringResource(R.string.subscriptions_add))
+            }
+        }
+    }
+}
+
+/** The first row of a subscription's group: where it comes from, when it was fetched, actions. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LazyItemScope.SubscriptionHeader(
+    subscription: Subscription,
+    refreshing: Boolean,
+    last: Boolean,
+    onRefresh: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val context = LocalContext.current
+    var menu by remember { mutableStateOf(false) }
+    val host = remember(subscription.url) {
+        SubscriptionStore.normalize(subscription.url)?.let { Uri.parse(it).host }.orEmpty()
+    }
+    val updated = if (subscription.updatedAt > 0) DateUtils.getRelativeTimeSpanString(
+        subscription.updatedAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS
+    ).toString() else ""
+    Surface(
+        shape = segmentShape(0, if (last) 1 else 2),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateItem(placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
+    ) {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            leadingContent = {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(MaterialShapes.Pill.toShape())
+                        .background(MaterialTheme.colorScheme.secondary)
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_link),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            },
+            headlineContent = {
+                Text(
+                    subscription.name,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            supportingContent = {
+                Column {
+                    subscription.description?.let {
+                        Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    Text(
+                        host,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    Text(
+                        listOf(
+                            pluralStringResource(
+                                R.plurals.subscriptions_presets, subscription.presets.size,
+                                subscription.presets.size
+                            ),
+                            stringResource(R.string.subscriptions_updated, updated),
+                        ).filter { it.isNotEmpty() }.joinToString(" · "),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    subscription.error?.let {
+                        Text(
+                            stringResource(R.string.subscriptions_failed, it),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                }
+            },
+            trailingContent = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        AnimatedContent(targetState = refreshing, label = "refresh") { busy ->
+                            if (busy) LoadingIndicator(Modifier.size(36.dp))
+                            else IconButton(onClick = onRefresh) {
+                                Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.subscriptions_refresh))
+                            }
+                        }
+                    }
+                    Box {
+                        IconButton(onClick = { menu = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
+                        }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.subscriptions_open)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_link), null) },
+                                onClick = {
+                                    menu = false
+                                    context.openUri(subscription.url.let { if ("://" in it) it else "https://$it" })
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.subscriptions_remove)) },
+                                leadingIcon = { Icon(Icons.Filled.Delete, null) },
+                                onClick = {
+                                    menu = false
+                                    onRemove()
+                                }
+                            )
+                        }
+                    }
+                }
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AddSubscriptionDialog(onDismiss: () -> Unit, onAdded: (Subscription) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var link by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    fun submit() {
+        if (busy || link.isBlank()) return
+        busy = true
+        error = null
+        scope.launch {
+            when (val result = SubscriptionStore.add(link)) {
+                is SubscriptionStore.Result.Added -> onAdded(result.subscription)
+                else -> error = context.subscriptionMessage(result)
+            }
+            busy = false
+        }
+    }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        icon = { Icon(painterResource(R.drawable.ic_link), contentDescription = null) },
+        title = { Text(stringResource(R.string.subscriptions_add_title)) },
+        text = {
+            Column {
+                Text(
+                    stringResource(R.string.subscriptions_add_text),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                OutlinedTextField(
+                    value = link,
+                    onValueChange = {
+                        link = it
+                        error = null
+                    },
+                    label = { Text(stringResource(R.string.subscriptions_link)) },
+                    placeholder = { Text("https://gist.github.com/…") },
+                    singleLine = true,
+                    enabled = !busy,
+                    isError = error != null,
+                    supportingText = error?.let { { Text(it) } },
+                    shape = MaterialTheme.shapes.large,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp)
+                )
+                AnimatedVisibility(busy) {
+                    LinearWavyProgressIndicator(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { submit() }, enabled = !busy && link.isNotBlank(), shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(R.string.subscriptions_subscribe))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
+}
+
+/** Shown in a new preset until the first app is picked. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun EditorEmptyState(modifier: Modifier = Modifier) {
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(MaterialShapes.Sunny.toShape())
+                    .background(MaterialTheme.colorScheme.tertiary)
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_apps),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onTertiary,
+                )
+            }
+            Column(Modifier.padding(start = 16.dp)) {
+                Text(
+                    stringResource(R.string.presets_empty_title),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+                Text(
+                    stringResource(R.string.presets_empty_text),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
             }
         }

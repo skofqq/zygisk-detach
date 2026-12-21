@@ -103,14 +103,12 @@
     <string name="presets_edit_title">Пресетті өзгерту</string>
     <string name="presets_export">Пресеттерімді экспорттау</string>
     <string name="presets_import">Пресеттерді импорттау</string>
-    <string name="presets_footnote">Пресет тек осы құрылғыда орнатылған қолданбаларды белгілейді. ✓ түймесін баспайынша ештеңе өзгермейді.</string>
     <string name="presets_none_installed">Ештеңе орнатылмаған</string>
     <string name="presets_all_detached">Орнатылғандардың бәрі ажыратылған</string>
     <string name="presets_installed_of">%2$d ішінен %1$d орнатылған</string>
     <string name="presets_copy">Менікіне көшіру</string>
     <string name="presets_app_missing">орнатылмаған</string>
     <string name="presets_app_detached">ажыратылған</string>
-    <string name="presets_nothing_to_mark">Белгілейтін ештеңе жоқ</string>
     <string name="presets_name">Атауы</string>
     <string name="presets_search_hint">Іздеу немесе пакет атауы</string>
     <string name="presets_only_selected">Тек таңдалғандар</string>
@@ -139,10 +137,6 @@
     <string name="settings_original">Түпнұсқа қолданба</string>
     <string name="settings_original_summary">Бұл қолданба негізделген j-hc/zygisk-detach-app</string>
     <string name="settings_license">Apache 2.0 лицензиясы. j-hc әзірлеген zygisk-detach-app негізінде.</string>
-    <plurals name="presets_mark">
-        <item quantity="one">%d қолданбаны белгілеу</item>
-        <item quantity="other">%d қолданбаны белгілеу</item>
-    </plurals>
     <plurals name="presets_selected">
         <item quantity="one">Таңдалды: %d</item>
         <item quantity="other">Таңдалды: %d</item>
@@ -154,10 +148,6 @@
     <plurals name="presets_imported">
         <item quantity="one">%d пресет импортталды</item>
         <item quantity="other">%d пресет импортталды</item>
-    </plurals>
-    <plurals name="snackbar_marked">
-        <item quantity="one">%d қолданба белгіленді. Ажырату үшін ✓ басыңыз</item>
-        <item quantity="other">%d қолданба белгіленді. Ажырату үшін ✓ басыңыз</item>
     </plurals>
     <string name="presets_detected_section">Осы құрылғыда</string>
     <string name="presets_detected">Root модульдерімен патчталған</string>
@@ -175,4 +165,50 @@
     <string name="preset_tools_desc">Microsoft Lens, Photomath, Lightroom, Photoshop Mix, Tasker және т.б.</string>
     <string name="preset_other">Спорт, жаңалықтар және т.б.</string>
     <string name="preset_other_desc">Strava, Duolingo, Cricbuzz, NU.nl, GMX Mail, Amazon Shopping</string>
+    <string name="presets_footnote">Пресет осы құрылғыда орнатылған, белгісі қалған қолданбаларды ғана ажыратады.</string>
+    <string name="presets_nothing_to_detach">Ажырататын ештеңе жоқ</string>
+    <string name="presets_all_detached_short">Бәрі ажыратылған</string>
+    <string name="presets_section_detached">Ажыратылғандар</string>
+    <string name="presets_untitled">Атаусыз</string>
+    <string name="presets_hint_name_and_apps">Сақтау үшін атау енгізіп, кемінде бір қолданбаны таңдаңыз</string>
+    <string name="presets_hint_name">Сақтау үшін атау енгізіңіз</string>
+    <string name="presets_hint_apps">Сақтау үшін кемінде бір қолданбаны таңдаңыз</string>
+    <string name="presets_empty_title">Әзірге қолданба жоқ</string>
+    <string name="presets_empty_text">Төмендегі қолданбаларды белгілеңіз немесе іздеуге бума атын енгізіңіз: мұнда орнатылмағандарды да қосуға болады.</string>
+    <string name="presets_none_selected">Әзірге ештеңе таңдалмады</string>
+    <string name="subscriptions">Жазылымдар</string>
+    <string name="subscriptions_add">Сілтеме арқылы жазылу</string>
+    <string name="subscriptions_add_title">Пресеттерге жазылу</string>
+    <string name="subscriptions_add_text">Пресеттер тізімінің сілтемесін қойыңыз: GitHub файлы, raw сілтеме немесе Gist. Бұл «Пресеттерімді экспорттау» беретін JSON. Тізім өзі жаңарып отырады.</string>
+    <string name="subscriptions_link">Сілтеме</string>
+    <string name="subscriptions_subscribe">Жазылу</string>
+    <string name="subscriptions_refresh">Жаңарту</string>
+    <string name="subscriptions_refresh_all">Жазылымдарды жаңарту</string>
+    <string name="subscriptions_refreshed">Жазылымдар жаңартылды</string>
+    <string name="subscriptions_refresh_failed_some">Жаңартылмаған жазылымдар: %1$d</string>
+    <string name="subscriptions_open">Сілтемені ашу</string>
+    <string name="subscriptions_remove">Жазылымнан шығу</string>
+    <string name="subscriptions_removed">«%1$s» жазылымы өшірілді</string>
+    <string name="subscriptions_updated">жаңартылды: %1$s</string>
+    <string name="subscriptions_empty">Біреу GitHub немесе Gist-те жүргізетін пресеттер тізімін бақылаңыз: жаңа қолданбалар жаңартулармен келеді, ал нені ажырату керегін өзіңіз шешесіз.</string>
+    <string name="subscriptions_already">Сіз бұл тізімге жазылғансыз</string>
+    <string name="subscriptions_invalid_link">Бұл https сілтемесіне ұқсамайды</string>
+    <string name="subscriptions_invalid_file">Бұл сілтемеде пресеттер тізімі жоқ</string>
+    <string name="subscriptions_failed">Жүктеу мүмкін болмады: %1$s</string>
+    <plurals name="presets_detach">
+        <item quantity="one">%d қолданбаны ажырату</item>
+        <item quantity="other">%d қолданбаны ажырату</item>
+    </plurals>
+    <plurals name="snackbar_preset_detached">
+        <item quantity="one">%d қолданба ажыратылды</item>
+        <item quantity="other">%d қолданба ажыратылды</item>
+    </plurals>
+    <plurals name="subscriptions_added">
+        <item quantity="one">«%1$s» жазылымы: %2$d пресет</item>
+        <item quantity="other">«%1$s» жазылымы: %2$d пресет</item>
+    </plurals>
+    <plurals name="subscriptions_presets">
+        <item quantity="one">%d пресет</item>
+        <item quantity="other">%d пресет</item>
+    </plurals>
 </resources>
