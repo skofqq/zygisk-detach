@@ -65,12 +65,15 @@ internal object Integrity {
     private const val LICENSE_PERMISSION = "com.android.vending.CHECK_LICENSE"
 
     /** Whether detaching [packageName] may break it. */
-    fun isSensitive(context: Context, packageName: String): Boolean {
+    fun isSensitive(context: Context, packageName: String, apk: String? = null): Boolean {
         if (packageName in KNOWN) return true
-        // apps that use Play licensing say so in their manifest
+        // apps that use Play licensing say so in their manifest; an app only in the work profile
+        // isn't visible to this profile, so its APK is read instead
+        val pm = context.packageManager
         return try {
-            context.packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-                .requestedPermissions?.contains(LICENSE_PERMISSION) == true
+            val info = if (apk != null) pm.getPackageArchiveInfo(apk, PackageManager.GET_PERMISSIONS)
+            else pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            info?.requestedPermissions?.contains(LICENSE_PERMISSION) == true
         } catch (_: Exception) {
             false
         }

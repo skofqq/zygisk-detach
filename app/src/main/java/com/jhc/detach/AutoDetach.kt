@@ -104,15 +104,19 @@ object AutoDetach {
             .putBoolean("enabled", enabled)
             // only apps installed from now on: the ones already here stay as they are
             .putStringSet("seen", if (enabled) userApps(pm).keys else null)
+            .putInt("seen_format", 2)
             .apply()
         if (enabled) schedule(context) else cancel(context)
     }
 
-    /** User apps of this profile with their installers. */
+    /**
+     * User apps of this profile with their installers, keyed by "package:first install time", so an
+     * app removed and installed again between two checks still counts as new.
+     */
     private fun userApps(pm: PackageManager): Map<String, String?> =
-        pm.getInstalledApplications(0)
-            .filter { it.flags and ApplicationInfo.FLAG_SYSTEM == 0 }
-            .associate { it.packageName to pm.installerOf(it.packageName) }
+        pm.getInstalledPackages(0)
+            .filter { (it.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_SYSTEM == 0 }
+            .associate { "${it.packageName}:${it.firstInstallTime}" to pm.installerOf(it.packageName) }
 
     /** Whether an app of this profile counts as "not from Play" (system apps never do). */
     fun isFromElsewhere(installer: String?, trusted: Set<String>) = installer !in trusted
@@ -126,9 +130,10 @@ object AutoDetach {
         if (!enabled(context)) return emptyList()
         val prefs = prefs(context)
         val apps = userApps(context.packageManager)
-        val seen = prefs.getStringSet("seen", null).orEmpty()
+        // the first version kept bare package names: take everything installed now as seen
+        val seen = if (prefs.getInt("seen_format", 1) < 2) apps.keys else prefs.getStringSet("seen", null).orEmpty()
         val trusted = trusted(context)
-        val fresh = apps.filterKeys { it !in seen && it != context.packageName }
+        val fresh = apps.filterKeys { it !in seen && it.substringBefore(':') != context.packageName }
             .filterValues { isFromElsewhere(it, trusted) }.keys
         var detached = emptyList<String>()
         var pending = emptySet<String>()
@@ -138,7 +143,7 @@ object AutoDetach {
                 // module not there right now: try again next time
                 pending = fresh
             } else {
-                val toAdd = fresh - current.toSet()
+                val toAdd = fresh.map { it.substringBefore(':') }.toSet() - current.toSet()
                 if (toAdd.isNotEmpty()) {
                     val result = DetachList.write(context, current + toAdd, HistorySource.AUTO)
                     // the module's CLI restarts Play Store itself, so it picks up the new list
@@ -146,7 +151,7 @@ object AutoDetach {
                 }
             }
         }
-        prefs.edit().putStringSet("seen", apps.keys - pending).apply()
+        prefs.edit().putStringSet("seen", apps.keys - pending).putInt("seen_format", 2).apply()
         return detached
     }
 

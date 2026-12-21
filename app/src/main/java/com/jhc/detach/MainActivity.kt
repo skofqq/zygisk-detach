@@ -157,6 +157,8 @@ class DetachedApp(
     val storeName: String? = null,
     /** Package of that store, for its icon. */
     val store: String? = null,
+    /** APK of an app installed only in another profile, to read its manifest. */
+    val apk: String? = null,
 ) {
     var detached by mutableStateOf(detached)
 
@@ -264,6 +266,7 @@ private fun addOtherProfileApps(
                 packageName,
                 info?.loadLabel(packageManager)?.toString() ?: packageName,
                 profileIcon = packageManager.getUserBadgedIcon(icon, profile).toBitmap().asImageBitmap(),
+                apk = apk,
             )
             app.otherProfile = true
             apps += app
@@ -691,7 +694,8 @@ private fun SearchPill(query: String, onQueryChange: (String) -> Unit, onClose: 
             },
             singleLine = true,
             shape = CircleShape,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            // package names, not words: suggestions would only add stray text
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = Color.Transparent,
@@ -740,6 +744,13 @@ private fun DetachScreen(
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var showPresets by rememberSaveable { mutableStateOf(false) }
+    // a page opened over the search keeps the keyboard up otherwise
+    val pageFocusManager = LocalFocusManager.current
+    val pageKeyboard = LocalSoftwareKeyboardController.current
+    val hideKeyboard = {
+        pageFocusManager.clearFocus()
+        pageKeyboard?.hide()
+    }
     val closeSearch = {
         searching = false
         query = ""
@@ -877,7 +888,7 @@ private fun DetachScreen(
         )
     }
     val onToggle: (DetachedApp, Boolean) -> Unit = { app, on ->
-        if (on && !Integrity.muted(context) && Integrity.isSensitive(context, app.packageName)) integrityApp = app
+        if (on && !Integrity.muted(context) && Integrity.isSensitive(context, app.packageName, app.apk)) integrityApp = app
         else app.detached = on
     }
     val onLongClick: (DetachedApp) -> Unit = { app -> context.openInPlayStore(app.packageName) }
@@ -898,13 +909,13 @@ private fun DetachScreen(
                     IconButton(onClick = { reloadKey++ }) {
                         Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.action_reload))
                     }
-                    if (state is LoadState.Loaded) IconButton(onClick = { showPresets = true }) {
+                    if (state is LoadState.Loaded) IconButton(onClick = { hideKeyboard(); showPresets = true }) {
                         Icon(
                             painterResource(R.drawable.ic_bookmarks),
                             contentDescription = stringResource(R.string.presets)
                         )
                     }
-                    IconButton(onClick = onOpenSettings) {
+                    IconButton(onClick = { hideKeyboard(); onOpenSettings() }) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
                     }
                 },

@@ -34,11 +34,10 @@ object HookCheck {
             ticks=${'$'}(getconf CLK_TCK 2>/dev/null || echo 100)
             echo "tck:${'$'}ticks"
             sed -n 's/^btime /btime:/p' /proc/stat
-            for s in /proc/[0-9]*/cmdline; do
-              d=${'$'}{s%/cmdline}
-              n=${'$'}(tr '\0' ' ' < ${'$'}s 2>/dev/null | cut -d' ' -f1)
-              case "${'$'}n" in ($VENDING|$VENDING:*)
-                echo "proc:${'$'}{d##*/}:${'$'}(cut -d' ' -f22 ${'$'}d/stat 2>/dev/null)";;
+            # one ps call: looping over /proc in the shell takes seconds
+            ps -A -o PID,NAME 2>/dev/null | while read -r pid name; do
+              case "${'$'}name" in ($VENDING|$VENDING:*)
+                echo "proc:${'$'}pid:${'$'}(cut -d' ' -f22 /proc/${'$'}pid/stat 2>/dev/null)";;
               esac
             done
             logcat -d -b main -v epoch -s zygisk-detach 2>/dev/null | sed 's/^/log:/'

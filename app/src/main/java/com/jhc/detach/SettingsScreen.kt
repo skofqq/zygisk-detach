@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
 import androidx.core.app.NotificationManagerCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -212,7 +213,10 @@ private fun SettingsContent(onBack: () -> Unit, onListImported: () -> Unit, onOp
             } ?: stringResource(R.string.auto_backup_summary_off),
             checked = autoBackupFolder != null,
         ) {
-            if (autoBackupFolder == null) folderLauncher.launch(null)
+            // starts in Documents: Android doesn't let apps pick the root of Download
+            if (autoBackupFolder == null) folderLauncher.launch(
+                DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents")
+            )
             else {
                 AutoBackup.disable(context)
                 autoBackupFolder = null
