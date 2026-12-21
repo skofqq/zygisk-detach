@@ -54,10 +54,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import android.graphics.RenderEffect as PlatformRenderEffect
 import android.graphics.Shader as PlatformShader
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /*
  * "Liquid glass" surfaces.
@@ -115,10 +119,13 @@ fun Modifier.glassSource(backdrop: GlassBackdrop?): Modifier =
 @Stable
 data class GlassStyle(
     val blur: Dp = 3.dp,
-    /** How far the picture is pulled in at the very edge. */
-    val refraction: Dp = 30.dp,
-    /** Width of the band near the edge where the bending happens (half a pill: all of it bends). */
-    val refractionBand: Dp = 28.dp,
+    /**
+     * How far beyond the rim the picture is taken from at the very edge: what is just outside
+     * the glass shows up squeezed into its rim, the way a thick lens bends light around.
+     */
+    val refraction: Dp = 18.dp,
+    /** Width of the band along the edge that bends; the middle stays flat and undistorted. */
+    val refractionBand: Dp = 14.dp,
     /** Opacity of the light rim, 0 for none. */
     val highlight: Float = 0.55f,
     /** How much of the surface color covers the blurred backdrop. */
@@ -127,6 +134,9 @@ data class GlassStyle(
     companion object {
         /** Floating pills and buttons. */
         val Pill = GlassStyle()
+
+        /** Text fields: more tint and a gentler lens, so typed text never competes with the page. */
+        val Field = GlassStyle(refraction = 12.dp, refractionBand = 12.dp, tintAlpha = 0.72f)
 
         /** Edge-to-edge bars: a plain frosted pane, no lens and no rim. */
         val Bar = GlassStyle(blur = 20.dp, refraction = 0.dp, highlight = 0f, tintAlpha = 0.72f)
@@ -210,11 +220,15 @@ fun Modifier.glassBackground(
                 drawRect(tint)
                 return@drawBehind
             }
-            layer.renderEffect = effect.get(size, shape, layoutDirection, this, tint, light, style)
-            layer.record {
+            // the layer reaches past the surface on every side: the lens samples outside the rim,
+            // and the blur gets real neighbours instead of clamped edges
+            val pad = ceil(style.refraction.toPx() + style.blur.toPx() * 3f).toInt()
+            layer.renderEffect = effect.get(size, pad, shape, layoutDirection, this, tint, light, style)
+            layer.topLeft = IntOffset(-pad, -pad)
+            layer.record(IntSize(size.width.roundToInt() + 2 * pad, size.height.roundToInt() + 2 * pad)) {
                 // opaque base: the parts of the backdrop that have nothing drawn
                 drawRect(tint.copy(alpha = 1f))
-                translate(source.x - origin.x, source.y - origin.y) { drawLayer(backdrop.layer) }
+                translate(source.x - origin.x + pad, source.y - origin.y + pad) { drawLayer(backdrop.layer) }
             }
             drawLayer(layer)
         }
@@ -227,6 +241,7 @@ private class GlassEffect {
 
     fun get(
         size: Size,
+        pad: Int,
         shape: Shape,
         layoutDirection: LayoutDirection,
         density: Density,
@@ -240,11 +255,11 @@ private class GlassEffect {
             is Outline.Rounded -> outline.roundRect.topLeftCornerRadius.x
             else -> 0f
         }
-        val newKey = listOf(size, radius, tint, light, style, density.density)
+        val newKey = listOf(size, pad, radius, tint, light, style, density.density)
         if (newKey != key) {
             key = newKey
             cached = with(density) {
-                create(size, radius, tint, light, style)
+                create(size, pad, radius, tint, light, style)
             }
         }
         return cached
@@ -253,6 +268,7 @@ private class GlassEffect {
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun Density.create(
         size: Size,
+        pad: Int,
         radius: Float,
         tint: Color,
         light: Boolean,
@@ -262,6 +278,7 @@ private class GlassEffect {
         val blur = PlatformRenderEffect.createBlurEffect(blurPx, blurPx, PlatformShader.TileMode.CLAMP)
         val shader = RuntimeShader(GLASS_SHADER).apply {
             setFloatUniform("size", size.width, size.height)
+            setFloatUniform("pad", pad.toFloat())
             setFloatUniform("radius", radius.coerceAtMost(minOf(size.width, size.height) / 2f))
             setFloatUniform("refraction", style.refraction.toPx())
             setFloatUniform("band", style.refractionBand.toPx())
@@ -277,13 +294,14 @@ private class GlassEffect {
 }
 
 /**
- * Rounded-rect lens. Near the edge the picture is sampled further inside (a convex lens pulls the
- * edge in), then tinted with the surface color, and a thin rim catches light from the top left and,
+ * Rounded-rect lens. The middle is flat; along the rim the picture is sampled from further out,
+ * so what lies just past the edge shows up squeezed into the rim, then tinted with the surface color, and a thin rim catches light from the top left and,
  * weaker, from the bottom right. Outside the shape it is transparent, antialiased.
  */
 private const val GLASS_SHADER = """
 uniform shader content;
 uniform float2 size;
+uniform float pad;
 uniform float radius;
 uniform float refraction;
 uniform float band;
@@ -291,7 +309,9 @@ uniform float rimWidth;
 uniform float highlight;
 uniform float4 tint;
 
-half4 main(float2 p) {
+half4 main(float2 layerPos) {
+    // layer coordinates include the padding around the surface
+    float2 p = layerPos - pad;
     float2 halfSize = size * 0.5;
     float2 c = p - halfSize;
     float2 q = abs(c) - (halfSize - radius);
@@ -306,12 +326,12 @@ half4 main(float2 p) {
     else n = float2(0.0, 1.0);
     n *= sign(c + 0.0001);
 
-    // lens profile: a bulging cylinder, bending more and more toward the rim
+    // lens profile: flat in the middle, then a circular rim that bends faster toward the edge
     float t = clamp(1.0 - inside / max(band, 1.0), 0.0, 1.0);
-    float bend = pow(t, 1.6) * refraction;
-    float2 sp = p - n * bend;
+    float bend = (1.0 - sqrt(max(1.0 - t * t, 0.0))) * refraction;
+    float2 sp = layerPos + n * bend;
     // dispersion toward the rim, as thick glass does
-    float2 fringe = n * bend * 0.12;
+    float2 fringe = n * bend * 0.06;
     half4 col = content.eval(sp);
     col.r = content.eval(sp + fringe).r;
     col.b = content.eval(sp - fringe).b;

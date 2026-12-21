@@ -135,6 +135,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.jhc.detach.ui.theme.GlassStyle
 import com.jhc.detach.ui.theme.GlassSurface
 import com.jhc.detach.ui.theme.GlassTopBar
 import com.jhc.detach.ui.theme.ProvideGlassBackdrop
@@ -697,6 +698,7 @@ private fun SearchPill(query: String, onQueryChange: (String) -> Unit, onClose: 
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         shadowElevation = 6.dp,
+        style = GlassStyle.Field,
         modifier = Modifier.fillMaxWidth()
     ) {
         TextField(
