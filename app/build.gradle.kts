@@ -12,8 +12,8 @@ android {
         applicationId = "com.jhc.detach"
         minSdk = 24
         targetSdk = 37
-        versionCode = 15
-        versionName = "1.12"
+        versionCode = 16
+        versionName = "1.13"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
