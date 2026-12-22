@@ -68,7 +68,7 @@ jobs:
             found
           ' CHANGELOG.md 2>/dev/null > "$RUNNER_TEMP/notes.md" || true
           if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
-            gh release create "$tag" "$apk" --target "$GITHUB_SHA" --title "$tag" --notes-file "$RUNNER_TEMP/notes.md"
+            gh release create "$tag" "$apk" --latest --target "$GITHUB_SHA" --title "$tag" --notes-file "$RUNNER_TEMP/notes.md"
           else
-            gh release create "$tag" "$apk" --target "$GITHUB_SHA" --title "$tag" --generate-notes
+            gh release create "$tag" "$apk" --latest --target "$GITHUB_SHA" --title "$tag" --generate-notes
           fi

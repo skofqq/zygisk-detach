@@ -1,0 +1,58 @@
+name: Module
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["module/**", ".github/workflows/module.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  module:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Test
+        run: |
+          module/tests/run.sh
+          (cd module/cli && cargo test --locked)
+          for f in module/template/*.sh; do sh -n "$f"; done
+          # the updater in root managers reads update.json, so it must match the module
+          version=$(sed -n 's/^version=//p' module/template/module.prop)
+          code=$(sed -n 's/^versionCode=//p' module/template/module.prop)
+          jq -e --arg v "$version" --argjson c "$code" \
+            '.version == $v and .versionCode == $c and (.zipUrl | endswith("/module-\($v)/zygisk-detach-module-\($v).zip"))' \
+            module/update.json
+
+      - name: Build
+        run: |
+          (cd module/cli && rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android)
+          ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" module/build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zygisk-detach-module
+          path: module/out/*.zip
+
+      - name: Publish release
+        # once for each version in module.prop
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^version=//p' module/template/module.prop)
+          tag="module-$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists"
+            exit 0
+          fi
+          awk -v v="${version#v}" '
+            /^## / { if (found) exit; split($2, h, " "); found = (h[1] == v); next }
+            found
+          ' module/CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          # never "latest": the app updates itself from releases/latest
+          gh release create "$tag" module/out/*.zip --target "$GITHUB_SHA" --latest=false \
+            --title "Module $version" --notes-file "$RUNNER_TEMP/notes.md"

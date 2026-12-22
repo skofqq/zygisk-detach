@@ -1,0 +1,9 @@
+Zygisk Detach module
+Copyright 2026 skofqq
+
+Based on zygisk-detach by j-hc (https://github.com/j-hc/zygisk-detach), Apache License 2.0.
+The technique (hooking IPCThreadState::transact inside Play Store), the list format, the command line
+tool in cli/ and the installer come from that project. The files in cli/src/main.rs and template/ were
+changed; the library in zygisk/ was written anew, except zygisk.hpp.
+
+zygisk/zygisk.hpp: Copyright 2022-2023 John "topjohnwu" Wu, under the terms at the top of that file.

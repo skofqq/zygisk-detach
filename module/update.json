@@ -1,0 +1,6 @@
+{
+  "version": "v1.0",
+  "versionCode": 1000,
+  "zipUrl": "https://github.com/skofqq/zygisk-detach/releases/download/module-v1.0/zygisk-detach-module-v1.0.zip",
+  "changelog": "https://raw.githubusercontent.com/skofqq/zygisk-detach/main/module/CHANGELOG.md"
+}
