@@ -68,11 +68,13 @@ internal fun HomeScreen(
         actions = { HeaderAction(Icons.Filled.Refresh, stringResource(R.string.action_reload), onClick = onReload) },
         placeholder = problem,
     ) {
-        if (notices.isNotEmpty()) item(key = "notices") {
-            ModuleNotices(notices, onNoticeAction, onNoticeDismiss)
-        }
+        // one item: as an item of its own above the status, a notice that comes a moment later would
+        // open above the edge of the screen, because the list holds on to what it already shows
         item(key = "status") {
-            StatusCard(module, hook, broken = notices.any { it.critical }, detached, onReload, onRestartStore)
+            Column {
+                ModuleNotices(notices, onNoticeAction, onNoticeDismiss)
+                StatusCard(module, hook, broken = notices.any { it.critical }, detached, onReload, onRestartStore)
+            }
         }
         item(key = "tiles") {
             Row(

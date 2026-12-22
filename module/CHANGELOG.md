@@ -1,6 +1,4 @@
-# Module changelog
-
-Each `## <version>` section becomes the notes of the release `module-v<version>`.
+# Zygisk Detach module
 
 ## 1.0
 
