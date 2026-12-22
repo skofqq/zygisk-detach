@@ -23,6 +23,7 @@
     <string name="home_recent">Соңғы өзгерістер</string>
     <string name="settings_subtitle">Қолданба параметрлері</string>
     <string name="settings_language">Тіл</string>
+    <string name="language_system">Жүйелік</string>
     <string name="settings_scale">Интерфейс масштабы</string>
     <string name="settings_appearance_hint">Тақырып, тіл, масштаб және шыны</string>
     <string name="auto_group_hint">Play Store-дан тыс жаңа қолданбалар</string>

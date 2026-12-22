@@ -69,16 +69,21 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
     val context = LocalContext.current
     val userManager = context.getSystemService(UserManager::class.java)
     var state by remember { mutableStateOf<LoadState>(LoadState.Loading) }
+    // what the module actually has detached; pending switch changes don't count until applied
+    var applied by remember { mutableStateOf(emptySet<String>()) }
     var reloadKey by remember { mutableIntStateOf(0) }
     LaunchedEffect(reloadKey) {
         state = LoadState.Loading
-        state = withContext(Dispatchers.IO) {
+        val loaded = withContext(Dispatchers.IO) {
             try {
                 loadApps(context.applicationContext, packageManager, userManager)
             } catch (e: Exception) {
                 LoadState.Failed(message = e.message ?: e.toString())
             }
         }
+        // together with the list: groups that change a moment later would leave it scrolled past their title
+        if (loaded is LoadState.Loaded) applied = loaded.apps.filter { it.detached }.mapTo(HashSet()) { it.packageName }
+        state = loaded
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -202,13 +207,6 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
         }
         labels.forEach { (app, label) -> app.label = label }
         labelLocale = locale
-    }
-    // what the module actually has detached; pending switch changes don't count until applied
-    var applied by remember { mutableStateOf(emptySet<String>()) }
-    LaunchedEffect(state) {
-        if (state is LoadState.Loaded) {
-            applied = apps.filter { it.detached }.map { it.packageName }.toSet()
-        }
     }
     LaunchedEffect(state, hookCheck, applied) {
         if (state !is LoadState.Loaded) return@LaunchedEffect
@@ -409,7 +407,7 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {
-                SnackbarHost(snackbarHostState)
+                SnackbarHost(snackbarHostState) { FloatingMessage(it) }
                 BottomDock(
                     selected = pager.currentPage,
                     position = { pager.currentPage + pager.currentPageOffsetFraction },
@@ -468,6 +466,9 @@ private fun BottomDock(
     val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
     val typing = searchRow != null && keyboard > navigation + 40.dp
     val page = MaterialTheme.colorScheme.background
+    // Back closes only the keyboard; the cursor goes with it
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(typing) { if (!typing) focusManager.clearFocus() }
     // the last row stays drawn while it folds away on another tab
     var lastRow by remember { mutableStateOf(searchRow) }
     if (searchRow != null) lastRow = searchRow

@@ -23,6 +23,7 @@
     <string name="home_recent">Latest changes</string>
     <string name="settings_subtitle">App preferences</string>
     <string name="settings_language">Language</string>
+    <string name="language_system">System</string>
     <string name="settings_scale">Interface scale</string>
     <string name="settings_appearance_hint">Theme, language, scale and glass</string>
     <string name="auto_group_hint">New apps from outside Play Store</string>

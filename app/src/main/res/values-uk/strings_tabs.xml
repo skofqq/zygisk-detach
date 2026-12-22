@@ -23,6 +23,7 @@
     <string name="home_recent">Останні зміни</string>
     <string name="settings_subtitle">Параметри застосунку</string>
     <string name="settings_language">Мова</string>
+    <string name="language_system">Системна</string>
     <string name="settings_scale">Масштаб інтерфейсу</string>
     <string name="settings_appearance_hint">Тема, мова, масштаб та скло</string>
     <string name="auto_group_hint">Нові застосунки не з Play Store</string>

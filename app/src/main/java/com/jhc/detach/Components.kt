@@ -42,6 +42,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -52,6 +53,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -80,6 +83,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jhc.detach.ui.theme.GlassSurface
 import com.jhc.detach.ui.theme.GlassTopBar
 import com.jhc.detach.ui.theme.ProvideGlassBackdrop
@@ -537,6 +541,23 @@ internal fun ChoiceDialog(
     )
 }
 
+/** A short message over the bar, a floating card like the rest of the page. */
+@Composable
+internal fun FloatingMessage(data: SnackbarData) {
+    val shape = RoundedCornerShape(24.dp)
+    Snackbar(
+        shape = shape,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        action = data.visuals.actionLabel?.let { label ->
+            { TextButton(onClick = data::performAction) { Text(label) } }
+        },
+        modifier = Modifier
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), shape)
+    ) { Text(data.visuals.message) }
+}
+
 /** A tab of the floating bar. [motion] moves its icon on a tap, by an amount that springs from 1 to 0. */
 internal class BarTab(val label: String, val icon: ImageVector, val motion: GraphicsLayerScope.(Float) -> Unit)
 
@@ -614,7 +635,9 @@ internal fun FloatingBar(
                             style = MaterialTheme.typography.labelMedium,
                             color = tint,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            autoSize = TextAutoSize.StepBased(
+                                minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize
+                            ),
                         )
                     }
                 }

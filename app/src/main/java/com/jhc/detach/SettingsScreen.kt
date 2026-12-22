@@ -286,7 +286,7 @@ internal fun SettingsScreen(
         add(SettingsItem(
             ImageVector.vectorResource(R.drawable.ic_language),
             R.string.settings_language,
-            language.nativeName ?: stringResource(R.string.theme_system),
+            language.nativeName ?: stringResource(R.string.language_system),
         ) { languageDialog = true })
         if (AppTheme.supportsDynamicColor) add(SettingsItem(
             ImageVector.vectorResource(R.drawable.ic_contrast),
@@ -338,7 +338,7 @@ internal fun SettingsScreen(
         val activity = LocalActivity.current
         ChoiceDialog(
             title = stringResource(R.string.settings_language),
-            options = AppLanguage.entries.map { it.nativeName ?: stringResource(R.string.theme_system) },
+            options = AppLanguage.entries.map { it.nativeName ?: stringResource(R.string.language_system) },
             symbols = AppLanguage.entries.map { it.flag },
             selected = language.ordinal,
             onSelect = {

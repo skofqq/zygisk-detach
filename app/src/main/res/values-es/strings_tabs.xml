@@ -23,6 +23,7 @@
     <string name="home_recent">Últimos cambios</string>
     <string name="settings_subtitle">Preferencias de la app</string>
     <string name="settings_language">Idioma</string>
+    <string name="language_system">Sistema</string>
     <string name="settings_scale">Escala de la interfaz</string>
     <string name="settings_appearance_hint">Tema, idioma, escala y cristal</string>
     <string name="auto_group_hint">Apps nuevas de fuera de Play Store</string>
