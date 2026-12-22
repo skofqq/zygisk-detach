@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.DocumentsContract
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
@@ -392,7 +393,9 @@ private fun ScaleRow() {
                     name,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 12.dp)
                 )
                 Text(
                     "$percent%",
@@ -406,7 +409,10 @@ private fun ScaleRow() {
                 onValueChangeFinished = { AppTheme.updateUiScale(percent) },
                 valueRange = UI_SCALES.first.toFloat()..UI_SCALES.last.toFloat(),
                 steps = (UI_SCALES.last - UI_SCALES.first) / UI_SCALE_STEP - 1,
-                modifier = Modifier.semantics { contentDescription = name },
+                // at 120% the thumb is where a swipe from the edge means Back
+                modifier = Modifier
+                    .systemGestureExclusion()
+                    .semantics { contentDescription = name },
             )
         }
     }

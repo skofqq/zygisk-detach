@@ -214,7 +214,9 @@ private fun Fact(name: String, value: String) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.bodyMedium.fontSize
+            ),
             modifier = Modifier
                 .weight(1f)
                 .padding(end = 8.dp)
@@ -262,7 +264,7 @@ private fun Tile(
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(18.dp)
+            .padding(horizontal = 16.dp, vertical = 18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(

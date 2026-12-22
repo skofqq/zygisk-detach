@@ -15,12 +15,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -207,6 +212,10 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
         }
         labels.forEach { (app, label) -> app.label = label }
         labelLocale = locale
+        // a new order, and the note about automatic detaching isn't shown twice
+        (state as? LoadState.Loaded)?.let { loaded ->
+            state = loaded.copy(apps = loaded.apps.sortedBy { it.label.lowercase() }, autoDetached = emptyList())
+        }
     }
     LaunchedEffect(state, hookCheck, applied) {
         if (state !is LoadState.Loaded) return@LaunchedEffect
@@ -332,7 +341,13 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
     }
 
     val backdrop = rememberGlassBackdrop()
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            // sideways: clear of the camera and of the navigation buttons
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+    ) {
         HorizontalPager(
             pager,
             // the neighbours stay ready, so a swipe doesn't build a page while it moves
@@ -466,36 +481,39 @@ private fun BottomDock(
     val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
     val typing = searchRow != null && keyboard > navigation + 40.dp
     val page = MaterialTheme.colorScheme.background
+    // on a phone held sideways the search and the bar share one line
+    val low = lowScreen()
     // Back closes only the keyboard; the cursor goes with it
     val focusManager = LocalFocusManager.current
     LaunchedEffect(typing) { if (!typing) focusManager.clearFocus() }
     // the last row stays drawn while it folds away on another tab
     var lastRow by remember { mutableStateOf(searchRow) }
     if (searchRow != null) lastRow = searchRow
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Bottom,
-        modifier = Modifier
-            .fillMaxWidth()
-            // the list fades into the page under the search, so the pills stand apart from the rows
-            .then(
-                if (searchRow == null) Modifier
-                else Modifier
-                    .background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.4f to page.copy(alpha = 0.8f), 1f to page))
-                    // taps between the pills don't reach the rows under them
-                    .pointerInput(Unit) { detectTapGestures { } }
-            )
-            .padding(bottom = if (typing) keyboard + 10.dp else navigation + 16.dp)
-    ) {
+    val dock = Modifier
+        .fillMaxWidth()
+        // the list fades into the page under the search, so the pills stand apart from the rows
+        .then(
+            if (searchRow == null) Modifier
+            else Modifier
+                .background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.4f to page.copy(alpha = 0.8f), 1f to page))
+                // taps between the pills don't reach the rows under them
+                .pointerInput(Unit) { detectTapGestures { } }
+        )
+        .padding(bottom = if (typing) keyboard + 10.dp else navigation + 16.dp)
+    val search: @Composable (Modifier) -> Unit = { modifier ->
         AnimatedVisibility(
             visible = searchRow != null,
+            modifier = modifier,
             enter = expandVertically(expandFrom = Alignment.Top, clip = false) + fadeIn(),
             exit = shrinkVertically(shrinkTowards = Alignment.Top, clip = false) + fadeOut(),
         ) {
-            Box(Modifier.padding(top = 16.dp, bottom = if (typing) 0.dp else 12.dp)) { lastRow?.invoke() }
+            Box(Modifier.padding(top = if (low) 0.dp else 16.dp, bottom = if (typing || low) 0.dp else 12.dp)) { lastRow?.invoke() }
         }
+    }
+    val bar: @Composable (Modifier) -> Unit = { modifier ->
         AnimatedVisibility(
             visible = !typing,
+            modifier = modifier,
             enter = expandVertically(clip = false) + fadeIn(),
             exit = shrinkVertically(clip = false) + fadeOut(),
         ) {
@@ -517,5 +535,20 @@ private fun BottomDock(
                 onSelect = onSelect,
             )
         }
+    }
+    if (low) Row(
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = dock
+    ) {
+        search(Modifier.weight(1f))
+        bar(Modifier.weight(1f, fill = false))
+    } else Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom,
+        modifier = dock
+    ) {
+        search(Modifier)
+        bar(Modifier)
     }
 }

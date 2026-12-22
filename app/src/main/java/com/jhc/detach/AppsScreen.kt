@@ -161,8 +161,8 @@ internal fun AppsScreen(
         actions = {
             HeaderAction(Icons.Filled.Refresh, stringResource(R.string.action_reload), onClick = onReload)
         },
-        // the search row sits on top of the bar on this tab
-        bottomExtra = SEARCH_ROW_HEIGHT + 12.dp,
+        // the search row sits on top of the bar on this tab, or beside it on a low screen
+        bottomExtra = if (lowScreen()) 0.dp else SEARCH_ROW_HEIGHT + 12.dp,
         headerExtra = {
             if (apps != null) SegmentedPill(
                 labels = AppSource.entries.map { stringResource(it.label) },

@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -103,6 +104,10 @@ internal val BAR_SPACE = BAR_HEIGHT + 32.dp
 
 @Composable
 internal fun navigationBarHeight(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+/** Whether the window is too low to stack things at its bottom, as on a phone held sideways. */
+@Composable
+internal fun lowScreen(): Boolean = LocalConfiguration.current.screenHeightDp < 480
 
 /**
  * A page whose header stays in place while the list scrolls under it. The large title shrinks once
@@ -444,7 +449,9 @@ internal fun SegmentedPill(labels: List<String>, selected: Int, onSelect: (Int) 
                     style = MaterialTheme.typography.titleMedium,
                     color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize
+                    ),
                 )
             }
         }
@@ -613,7 +620,6 @@ internal fun FloatingBar(
                         modifier = Modifier
                             .width(tabWidth)
                             .fillMaxHeight()
-                            .clip(CircleShape)
                             .selectable(active, interactionSource = null, indication = null, role = Role.Tab) {
                                 scope.launch {
                                     kick.snapTo(1f)
@@ -638,6 +644,8 @@ internal fun FloatingBar(
                             autoSize = TextAutoSize.StepBased(
                                 minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize
                             ),
+                            // the bar's round ends cut into the corners of the outer tabs
+                            modifier = Modifier.padding(horizontal = 6.dp)
                         )
                     }
                 }
