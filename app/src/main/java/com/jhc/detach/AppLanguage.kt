@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.LocaleManager
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
 import java.util.Locale
@@ -41,12 +42,14 @@ enum class AppLanguage(val tag: String?, val flag: String, val nativeName: Strin
         fun set(activity: Activity, language: AppLanguage) {
             if (language == current(activity)) return
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                // the system recreates the activity in the new language
+                // the activity handles the new locale itself (configChanges), so nothing is recreated
                 activity.getSystemService(LocaleManager::class.java).applicationLocales =
                     language.tag?.let(LocaleList::forLanguageTags) ?: LocaleList.getEmptyLocaleList()
             } else {
-                prefs(activity).edit().putString(KEY, language.tag).commit()
-                activity.recreate()
+                prefs(activity).edit().putString(KEY, language.tag).apply()
+                activity.applyAppLanguage()
+                // Compose reads its strings again on this, without a new activity and its blank frame
+                activity.window.decorView.dispatchConfigurationChanged(activity.resources.configuration)
             }
         }
     }
@@ -59,4 +62,19 @@ internal fun Context.withAppLanguage(): Context {
     val configuration = Configuration(resources.configuration)
     configuration.setLocale(Locale.forLanguageTag(tag))
     return createConfigurationContext(configuration)
+}
+
+/**
+ * Puts the picked language into the resources this activity already uses. Needed only before
+ * Android 13, where the system knows nothing about it: after a change in settings and after every
+ * configuration change, which brings the phone's language back.
+ */
+@Suppress("DEPRECATION")
+internal fun Activity.applyAppLanguage() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
+    val configuration = Configuration(resources.configuration)
+    configuration.setLocales(
+        AppLanguage.current(this).tag?.let(LocaleList::forLanguageTags) ?: Resources.getSystem().configuration.locales
+    )
+    resources.updateConfiguration(configuration, resources.displayMetrics)
 }

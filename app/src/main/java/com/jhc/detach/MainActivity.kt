@@ -4,6 +4,7 @@ package com.jhc.detach
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Process
 import android.os.UserManager
@@ -38,7 +39,7 @@ internal const val DETACH_BIN = "$MODULE_DIR/detach"
 
 class DetachedApp(
     val packageName: String,
-    val label: String,
+    label: String,
     detached: Boolean = false,
     val installed: Boolean = true,
     val system: Boolean = false,
@@ -54,6 +55,9 @@ class DetachedApp(
     val apk: String? = null,
 ) {
     var detached by mutableStateOf(detached)
+
+    /** Changes only when the app's language does. */
+    var label by mutableStateOf(label)
 
     /** Installed in the work profile or private space (possibly in ours too). */
     var otherProfile = false
@@ -226,6 +230,11 @@ class MainActivity : ComponentActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase.withAppLanguage())
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        applyAppLanguage()
+        super.onConfigurationChanged(newConfig)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

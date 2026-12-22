@@ -10,7 +10,7 @@ Each `## <version>` section becomes the notes of that GitHub release, and the in
 - Home shows whether the module and its hook in Play Store work, how many apps are detached, how many apps from outside Play Store are not detached yet, and the latest changes
 - On the Apps tab the bar grows a search field with the filters next to it, under your thumb. While you type, the tabs fold away and the search sits on the keyboard; the button that applies your changes appears beside it
 - Fewer filters: All / User / System moved under the title of the app list, and a small menu next to the search keeps Not from Play, Not detached and Work profile
-- Settings are grouped into cards, with two new ones: the app language and the interface scale (80–120%)
+- Settings are grouped into cards, with two new ones: the app language, which switches in place without a flash, and the interface scale (80–120%)
 - New built-in colors for when Material You colors are off
 
 ### Русский
@@ -19,7 +19,7 @@ Each `## <version>` section becomes the notes of that GitHub release, and the in
 - «Главная» показывает, работают ли модуль и его хук в Play Store, сколько приложений отвязано, сколько приложений не из Play Store ещё не отвязано, и последние изменения
 - На вкладке «Приложения» над панелью появляется поиск, а рядом фильтры, всё под большим пальцем. При вводе вкладки сворачиваются и поиск встаёт на клавиатуру; кнопка применения изменений появляется рядом
 - Меньше фильтров: «Все / Мои / Системные» теперь под заголовком списка, а в небольшом меню рядом с поиском остались «Не из Play», «Не отвязанные» и «Рабочий профиль»
-- Настройки собраны в карточки, и появились две новые: язык приложения и масштаб интерфейса (80–120%)
+- Настройки собраны в карточки, и появились две новые: язык приложения, который меняется сразу и без мерцания, и масштаб интерфейса (80–120%)
 - Новые встроенные цвета, когда цвета Material You выключены
 
 ## 1.13

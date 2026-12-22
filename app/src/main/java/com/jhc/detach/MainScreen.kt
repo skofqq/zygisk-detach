@@ -46,6 +46,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -184,6 +185,23 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
     LaunchedEffect(state) {
         val loaded = state as? LoadState.Loaded ?: return@LaunchedEffect
         withContext(Dispatchers.Default) { icons.preload(loaded.apps) }
+    }
+    // the language is switched in place, so names of apps that are translated themselves are read again
+    val locale = LocalConfiguration.current.locales[0]
+    var labelLocale by remember { mutableStateOf(locale) }
+    LaunchedEffect(locale, state) {
+        if (locale == labelLocale || state !is LoadState.Loaded) return@LaunchedEffect
+        val labels = withContext(Dispatchers.IO) {
+            apps.filter { it.installed && it.profileIcon == null }.map { app ->
+                app to try {
+                    packageManager.getApplicationInfo(app.packageName, 0).loadLabel(packageManager).toString()
+                } catch (_: PackageManager.NameNotFoundException) {
+                    app.label
+                }
+            }
+        }
+        labels.forEach { (app, label) -> app.label = label }
+        labelLocale = locale
     }
     // what the module actually has detached; pending switch changes don't count until applied
     var applied by remember { mutableStateOf(emptySet<String>()) }
