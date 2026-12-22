@@ -2,6 +2,22 @@
 
 Each `## <version>` section becomes the notes of that GitHub release, and the in-app updater shows them before installing. Write them for users, newest version on top.
 
+## 1.13
+
+### English
+
+- New update window, like Boxy's: a card in the middle of the screen with the app icon on a scalloped seal, the version you have and the new one, and Install / Later. "What's new" is folded under a link and opens in your app language first, with a switch to the other languages
+- The window pops up by itself when you open the app and a new version is out. "Later" hides that version until a newer one comes; the check can be turned off in Settings → Updates ("Check at launch")
+- Download and install are shown in the same window, with a wavy round progress and the downloaded size. After the app restarts it says "Update completed"; if something goes wrong, it shows what happened and offers to try again
+- With liquid glass on, the window is frosted glass with a light rim over the blurred app
+
+### Русский
+
+- Новое окно обновления, как в Boxy: карточка посреди экрана с иконкой приложения на волнистой печати, текущая и новая версия, кнопки «Установить» и «Позже». «Что нового» спрятано под ссылкой и открывается сначала на языке приложения, другие языки переключаются
+- Окно само появляется при запуске, когда вышла новая версия. «Позже» скрывает эту версию до выхода следующей; проверку можно выключить в Настройки → Обновления («Проверять при запуске»)
+- Загрузка и установка идут в том же окне: круговой волнистый прогресс и загруженный размер. После перезапуска приложение пишет «Обновление завершено», а при ошибке показывает, что случилось, и предлагает повторить
+- С включённым жидким стеклом окно становится матовым стеклом со светлой кромкой поверх размытого приложения
+
 ## 1.12
 
 ### English

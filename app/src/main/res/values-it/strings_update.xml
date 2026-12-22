@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="update_offer_status">Aggiornamento disponibile: %1$s → %2$s</string>
+    <string name="update_whats_new_title">Novità</string>
+    <string name="update_version_section">Versione %1$s</string>
+    <string name="update_downloading_title">Download dell\'aggiornamento</string>
+    <string name="update_installing_title">Installazione dell\'aggiornamento</string>
+    <string name="update_bytes">%1$s di %2$s</string>
+    <string name="update_installing_hint">L\'app si riavvierà da sola</string>
+    <string name="update_completed">Aggiornamento completato: versione %1$s</string>
+    <string name="update_failed_title">Aggiornamento non riuscito</string>
+    <string name="update_details">Dettagli</string>
+    <string name="update_done">Fatto</string>
+    <string name="update_close">Chiudi</string>
+    <string name="update_retry">Riprova</string>
+    <string name="update_on_launch">Controlla all\'avvio</string>
+    <string name="update_on_launch_summary">Mostra la finestra di aggiornamento quando esce una nuova versione</string>
+    <string name="update_no_root">L\'app non ha accesso root. Consentilo in Magisk (Superuser) e riprova</string>
+</resources>

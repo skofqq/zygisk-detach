@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="update_offer_status">Даступна абнаўленне: %1$s → %2$s</string>
+    <string name="update_whats_new_title">Што новага</string>
+    <string name="update_version_section">Версія %1$s</string>
+    <string name="update_downloading_title">Спампоўка абнаўлення</string>
+    <string name="update_installing_title">Усталяванне абнаўлення</string>
+    <string name="update_bytes">%1$s з %2$s</string>
+    <string name="update_installing_hint">Праграма перазапусціцца сама</string>
+    <string name="update_completed">Абнаўленне завершана: версія %1$s</string>
+    <string name="update_failed_title">Не ўдалося абнавіць</string>
+    <string name="update_details">Падрабязнасці</string>
+    <string name="update_done">Гатова</string>
+    <string name="update_close">Закрыць</string>
+    <string name="update_retry">Паўтарыць</string>
+    <string name="update_on_launch">Правяраць пры запуску</string>
+    <string name="update_on_launch_summary">Паказваць акно абнаўлення, калі выходзіць новая версія</string>
+    <string name="update_no_root">У праграмы няма root-доступу. Дазвольце яго ў Magisk (Суперкарыстальнік) і паўтарыце</string>
+</resources>
