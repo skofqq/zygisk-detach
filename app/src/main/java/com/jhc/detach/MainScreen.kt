@@ -214,7 +214,10 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
         labelLocale = locale
         // a new order, and the note about automatic detaching isn't shown twice
         (state as? LoadState.Loaded)?.let { loaded ->
-            state = loaded.copy(apps = loaded.apps.sortedBy { it.label.lowercase() }, autoDetached = emptyList())
+            state = loaded.copy(
+                apps = loaded.apps.sortedBy { it.label.lowercase() }.sortedBy { it.packageName !in applied },
+                autoDetached = emptyList(),
+            )
         }
     }
     LaunchedEffect(state, hookCheck, applied) {

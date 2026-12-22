@@ -63,6 +63,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -136,7 +137,7 @@ internal fun PinnedPage(
     var headerHeight by remember { mutableStateOf(0.dp) }
     // the height to keep is measured anew when the header itself changes: loaded, resized, translated
     val headerKey = Triple(LocalConfiguration.current, density, placeholder == null)
-    var remeasure by remember(headerKey) { mutableStateOf(true) }
+    var measuredWidth by remember(headerKey) { mutableIntStateOf(0) }
     val scrolled by remember(listState) {
         derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
     }
@@ -167,8 +168,9 @@ internal fun PinnedPage(
                         .fillMaxWidth()
                         .onSizeChanged {
                             val height = with(density) { it.height.toDp() }
-                            if (remeasure || height > headerHeight) headerHeight = height
-                            remeasure = false
+                            // on rotation the new width comes a moment after the new configuration
+                            if (it.width != measuredWidth || height > headerHeight) headerHeight = height
+                            measuredWidth = it.width
                         }
                         // taps on the header never reach the rows under it
                         .pointerInput(Unit) { detectTapGestures { } }
