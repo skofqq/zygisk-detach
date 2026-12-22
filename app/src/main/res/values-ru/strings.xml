@@ -15,7 +15,6 @@
     <string name="action_reload">Обновить</string>
     <string name="search_hint">Поиск приложений</string>
     <string name="subtitle_hint">Отвяжите приложения от обновлений Play Store</string>
-    <string name="subtitle_detached">Отвязано от Play Store: %1$d</string>
     <string name="snackbar_error">Ошибка: %1$s</string>
     <string name="snackbar_emptied">Список отвязки очищен</string>
     <string name="snackbar_detached">Отвязано приложений: %1$d</string>
@@ -30,7 +29,6 @@
     <string name="obtainium_missing">Obtainium не установлен, открываю страницу загрузки</string>
     <string name="settings_releases">Релизы на GitHub</string>
     <string name="settings_about">О приложении</string>
-    <string name="settings_version">Версия</string>
     <string name="settings_source">Исходный код</string>
     <string name="settings_appearance">Оформление</string>
     <string name="settings_theme">Тема</string>
@@ -48,8 +46,6 @@
     <string name="update_installing">Устанавливаю %1$s, приложение перезапустится</string>
     <string name="update_failed">Ошибка обновления: %1$s</string>
     <string name="update_signature">Эта копия подписана другим ключом. Нажмите, чтобы открыть релиз, и переустановите приложение вручную</string>
-    <string name="update_whats_new">Что нового в %1$s</string>
-    <string name="update_no_notes">Для этой версии нет списка изменений</string>
     <string name="update_install">Установить</string>
     <string name="update_later">Позже</string>
     <string name="filter_work_profile">Рабочий профиль</string>
@@ -85,8 +81,6 @@
     <string name="module_action_retry">Проверить снова</string>
     <string name="module_reboot_confirm_title">Перезагрузить сейчас?</string>
     <string name="module_reboot_confirm_text">Устройство сразу перезагрузится. Сохраните то, что открыто в других приложениях.</string>
-    <string name="action_search">Поиск</string>
-    <string name="action_close_search">Закрыть поиск</string>
     <string name="action_more">Ещё</string>
     <string name="action_edit">Изменить</string>
     <string name="action_delete">Удалить</string>
@@ -122,14 +116,6 @@
     <string name="preset_category_region">По странам</string>
     <string name="preset_china">Китай</string>
     <string name="preset_china_desc">Китайские версии WeChat, QQ, Alipay, Bilibili и Douyin, чтобы Play Store не заменил их международными</string>
-    <string name="settings_version_line">Версия %1$s</string>
-    <string name="settings_module_checking">Проверка модуля…</string>
-    <string name="settings_module_missing">Модуль не установлен</string>
-    <string name="settings_module_reboot">Модуль: нужна перезагрузка</string>
-    <string name="settings_module_off">Модуль %1$s не работает</string>
-    <string name="settings_module_active">Модуль %1$s активен</string>
-    <string name="update_check_short">Проверить обновления</string>
-    <string name="update_install_short">Обновить</string>
     <string name="settings_releases_summary">Список изменений и APK</string>
     <string name="settings_source_summary">skofqq/zygisk-detach на GitHub</string>
     <string name="settings_module">Модуль zygisk-detach</string>

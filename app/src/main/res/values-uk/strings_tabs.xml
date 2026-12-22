@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="tab_home">Головна</string>
+    <string name="tab_apps">Застосунки</string>
+    <string name="action_filter">Фільтри</string>
+    <string name="action_apply">Застосувати зміни</string>
+    <string name="filter_group_state">Стан</string>
+    <string name="filter_group_type">Тип застосунку</string>
+    <string name="apps_summary">Усього: %1$d • відв’язано: %2$d</string>
+    <string name="home_subtitle">Стан модуля й останні зміни</string>
+    <string name="home_status">Стан модуля</string>
+    <string name="home_status_checking">Перевірка…</string>
+    <string name="home_status_working">Працює</string>
+    <string name="home_status_active">Активний</string>
+    <string name="home_status_broken">Не працює</string>
+    <string name="home_module">Модуль</string>
+    <string name="home_hook">Хук</string>
+    <string name="home_hook_ok">ОК</string>
+    <string name="home_hook_error">Помилка</string>
+    <string name="home_check">Перевірити</string>
+    <string name="home_detached_hint">Play Store їх не оновлює</string>
+    <string name="home_exposed_hint">Ще не відв’язані</string>
+    <string name="home_recent">Останні зміни</string>
+    <string name="settings_subtitle">Параметри застосунку</string>
+    <string name="settings_language">Мова</string>
+    <string name="settings_appearance_hint">Тема, мова та скло</string>
+    <string name="auto_group_hint">Нові застосунки не з Play Store</string>
+    <string name="backup_group_hint">Експорт, імпорт та історія</string>
+    <string name="settings_updates_hint">Нові версії застосунку</string>
+    <string name="settings_about_hint">Релізи, вихідний код і модуль</string>
+</resources>

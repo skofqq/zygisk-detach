@@ -1,0 +1,501 @@
+// Modified by skofqq in 2026: Material 3 Expressive redesign. Original: j-hc/zygisk-detach-app (Apache-2.0).
+package com.jhc.detach
+
+import android.content.pm.PackageManager
+import android.os.UserManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.jhc.detach.ui.theme.ProvideGlassBackdrop
+import com.jhc.detach.ui.theme.glassSource
+import com.jhc.detach.ui.theme.rememberGlassBackdrop
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** The app's sections, left to right as on the floating bar. */
+private enum class Tab { HOME, APPS, PRESETS, SETTINGS }
+
+/** Loads the app list once and shows it through the four tabs; pages that need the whole screen open over them. */
+@Composable
+internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version: String) {
+    val context = LocalContext.current
+    val userManager = context.getSystemService(UserManager::class.java)
+    var state by remember { mutableStateOf<LoadState>(LoadState.Loading) }
+    var reloadKey by remember { mutableIntStateOf(0) }
+    LaunchedEffect(reloadKey) {
+        state = LoadState.Loading
+        state = withContext(Dispatchers.IO) {
+            try {
+                loadApps(context.applicationContext, packageManager, userManager)
+            } catch (e: Exception) {
+                LoadState.Failed(message = e.message ?: e.toString())
+            }
+        }
+    }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val resources = context.resources
+    val list = remember { AppListState() }
+    val listState = rememberLazyListState()
+    // results start from the top as the query or the filters change
+    LaunchedEffect(list.query, list.filters, list.source) { listState.scrollToItem(0) }
+
+    val apps = (state as? LoadState.Loaded)?.apps.orEmpty()
+    val module = (state as? LoadState.Loaded)?.module
+
+    // newest module release, checked once per start in the background (cached for a few hours)
+    var latestModule by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        latestModule = withContext(Dispatchers.IO) { ModuleRelease.latest(context.applicationContext) }
+    }
+    var dismissedModule by remember { mutableStateOf(ModuleRelease.dismissed(context)) }
+    var dismissedConflicts by remember { mutableStateOf(ConflictNotice.dismissed(context)) }
+    // whether the hook is really running in Play Store; checked after loading and on every return
+    // to the app (the user may have just opened Play Store to check)
+    var hook by remember { mutableStateOf<HookState?>(null) }
+    var hookCheck by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        hookCheck++
+        onPauseOrDispose { }
+    }
+    // turned back on from the notice: it only takes effect after a reboot
+    var enabledModule by rememberSaveable { mutableStateOf(false) }
+    var confirmReboot by remember { mutableStateOf(false) }
+    val notices = buildList {
+        if (module == null) return@buildList
+        when {
+            module.removing -> add(ModuleNotice.Removing)
+            module.updatePending || enabledModule -> add(ModuleNotice.Reboot)
+            module.disabled -> add(ModuleNotice.Disabled)
+            module.zygiskOff -> add(ModuleNotice.ZygiskOff)
+        }
+        val latest = latestModule
+        val current = module.version
+        // the hook only matters while nothing more basic is wrong
+        if (isEmpty()) when (val h = hook) {
+            is HookState.Failed -> add(ModuleNotice.HookFailed(h.error))
+            HookState.NotLoaded -> add(ModuleNotice.HookMissing)
+            else -> {}
+        }
+        val conflicts = module.conflicts.filter { it !in dismissedConflicts }
+        if (conflicts.isNotEmpty()) add(ModuleNotice.Conflict(conflicts))
+        if (latest != null && current != null && !module.updatePending &&
+            latest != dismissedModule && isNewerVersion(latest, current)
+        ) add(ModuleNotice.Outdated(current.removePrefix("v"), latest))
+    }
+    fun restartStore() {
+        scope.launch {
+            withContext(Dispatchers.IO) { HookCheck.restartStore() }
+            hook = null
+            snackbarHostState.showSnackbar(resources.getString(R.string.hook_restarted))
+        }
+    }
+    val onNoticeAction: (ModuleNotice) -> Unit = { notice ->
+        when (notice) {
+            ModuleNotice.Disabled -> scope.launch {
+                if (withContext(Dispatchers.IO) { ModuleStatus.enable() }) enabledModule = true
+            }
+            ModuleNotice.Reboot -> confirmReboot = true
+            ModuleNotice.Removing -> scope.launch {
+                withContext(Dispatchers.IO) { ModuleStatus.keep() }
+                reloadKey++
+            }
+            ModuleNotice.ZygiskOff, is ModuleNotice.Conflict -> {}
+            is ModuleNotice.Outdated -> context.openUri(MODULE_RELEASES)
+            is ModuleNotice.HookFailed, ModuleNotice.HookMissing -> restartStore()
+        }
+    }
+    val onNoticeDismiss: (ModuleNotice) -> Unit = { notice ->
+        if (notice is ModuleNotice.Outdated) {
+            ModuleRelease.dismiss(context, notice.latest)
+            dismissedModule = notice.latest
+        }
+        if (notice is ModuleNotice.Conflict) {
+            dismissedConflicts = dismissedConflicts + notice.modules
+            ConflictNotice.dismiss(context, dismissedConflicts)
+        }
+    }
+    if (confirmReboot) {
+        RebootDialog(onConfirm = { confirmReboot = false; ModuleStatus.reboot() }, onDismiss = { confirmReboot = false })
+    }
+    // apps patched through root modules, scanned in the background as soon as the list is there,
+    // so the presets page opens with them already in place
+    var moduleApps by remember { mutableStateOf(emptyList<ModuleApp>()) }
+    LaunchedEffect(state) {
+        val loaded = state as? LoadState.Loaded ?: return@LaunchedEffect
+        val installed = loaded.apps.filter { it.installed }.mapTo(HashSet()) { it.packageName }
+        moduleApps = withContext(Dispatchers.IO) {
+            try {
+                ModuleScan.scan(installed)
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+    }
+    // icons decoded in the background, so the first scroll through the list doesn't stutter
+    LaunchedEffect(state) {
+        val loaded = state as? LoadState.Loaded ?: return@LaunchedEffect
+        withContext(Dispatchers.Default) { icons.preload(loaded.apps) }
+    }
+    // what the module actually has detached; pending switch changes don't count until applied
+    var applied by remember { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(state) {
+        if (state is LoadState.Loaded) {
+            applied = apps.filter { it.detached }.map { it.packageName }.toSet()
+        }
+    }
+    LaunchedEffect(state, hookCheck, applied) {
+        if (state !is LoadState.Loaded) return@LaunchedEffect
+        hook = withContext(Dispatchers.IO) {
+            try {
+                HookCheck.check(listEmpty = applied.isEmpty())
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+    // new apps detached automatically while loading
+    LaunchedEffect(state) {
+        val auto = (state as? LoadState.Loaded)?.autoDetached.orEmpty()
+        if (auto.isNotEmpty()) snackbarHostState.showSnackbar(
+            resources.getQuantityString(R.plurals.auto_detach_notification, auto.size, auto.size) +
+                    ": " + auto.joinToString(", ") { context.appLabel(it) }
+        )
+    }
+    // a warning before detaching an app that checks Play Integrity or Play licensing
+    var integrityApp by remember { mutableStateOf<DetachedApp?>(null) }
+    integrityApp?.let { app ->
+        IntegrityDialog(
+            app.label,
+            onConfirm = { mute ->
+                if (mute) Integrity.mute(context)
+                app.detached = true
+                integrityApp = null
+            },
+            onDismiss = { integrityApp = null },
+        )
+    }
+    val onToggle: (DetachedApp, Boolean) -> Unit = { app, on ->
+        if (on && !Integrity.muted(context) && Integrity.isSensitive(context, app.packageName, app.apk)) integrityApp = app
+        else app.detached = on
+    }
+    val onLongClick: (DetachedApp) -> Unit = { app -> context.openInPlayStore(app.packageName) }
+
+    val pager = rememberPagerState { Tab.entries.size }
+    val focusManager = LocalFocusManager.current
+    fun open(tab: Tab) {
+        focusManager.clearFocus()
+        scope.launch { pager.animateScrollToPage(tab.ordinal) }
+    }
+    // the keyboard belongs to the search on the Apps tab
+    LaunchedEffect(pager.currentPage) { focusManager.clearFocus() }
+    var showHistory by rememberSaveable { mutableStateOf(false) }
+    var showStores by rememberSaveable { mutableStateOf(false) }
+    // kept after closing, so the editor stays drawn while it slides out
+    var editing by remember { mutableStateOf<EditorRequest?>(null) }
+    var editorOpen by remember { mutableStateOf(false) }
+
+    // the newest changes for Home, read again whenever the list changes
+    var recent by remember { mutableStateOf(emptyList<HistoryEntry>()) }
+    LaunchedEffect(state, applied, showHistory) {
+        recent = withContext(Dispatchers.IO) { History.entries(context).take(RECENT_CHANGES) }
+    }
+
+    // back goes to the first tab, clearing the search on the way
+    BackHandler(enabled = pager.currentPage != 0) { open(Tab.HOME) }
+    BackHandler(enabled = pager.currentPage == Tab.APPS.ordinal && list.query.isNotEmpty()) { list.query = "" }
+
+    val problem: (@Composable (PaddingValues) -> Unit)? = when (val s = state) {
+        is LoadState.NoModule -> { padding ->
+            NoModuleScreen(
+                pendingReboot = s.pendingReboot,
+                innerPadding = padding,
+                onDownload = { context.openUri(MODULE_RELEASES) },
+                onReboot = { confirmReboot = true },
+                onRetry = { reloadKey++ },
+            )
+        }
+        is LoadState.Failed -> { padding ->
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    if (s.messageRes != 0) stringResource(s.messageRes) else s.message,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+        else -> null
+    }
+    val applyChanges: () -> Unit = {
+        focusManager.clearFocus()
+        scope.launch {
+            val detached = apps.filter { it.detached }.map { it.packageName }
+            val result = withContext(Dispatchers.IO) {
+                DetachList.write(context.applicationContext, detached, HistorySource.MANUAL)
+            }
+            if (result.ok) applied = detached.toSet()
+            snackbarHostState.showSnackbar(
+                when {
+                    !result.ok -> resources.getString(R.string.snackbar_error, result.err)
+                    detached.isEmpty() -> resources.getString(R.string.snackbar_emptied)
+                    else -> resources.getString(R.string.snackbar_detached, detached.size)
+                }
+            )
+        }
+    }
+    val applyPreset: (List<String>) -> Unit = { packages ->
+        // the picked apps join what the module already has; other pending switches stay pending
+        packages.forEach { pkg -> apps.firstOrNull { it.packageName == pkg }?.detached = true }
+        val target = applied + packages
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                DetachList.write(context.applicationContext, target.toList(), HistorySource.PRESET)
+            }
+            if (result.ok) applied = target
+            snackbarHostState.showSnackbar(
+                if (result.ok) resources.getQuantityString(
+                    R.plurals.snackbar_preset_detached, packages.size, packages.size
+                )
+                else resources.getString(R.string.snackbar_error, result.err)
+            )
+        }
+    }
+
+    val backdrop = rememberGlassBackdrop()
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        HorizontalPager(
+            pager,
+            // the neighbours stay ready, so a swipe doesn't build a page while it moves
+            beyondViewportPageCount = 1,
+            key = { Tab.entries[it] },
+            modifier = Modifier
+                .fillMaxSize()
+                .glassSource(backdrop)
+                .background(MaterialTheme.colorScheme.background)
+        ) { page ->
+            Box(Modifier.fillMaxSize().focusProperties { canFocus = page == pager.currentPage }) {
+                when (Tab.entries[page]) {
+                    Tab.HOME -> HomeScreen(
+                        module = module,
+                        hook = hook,
+                        notices = notices,
+                        problem = problem,
+                        detached = applied.size,
+                        exposed = apps.count { it.fromElsewhere && it.packageName !in applied },
+                        recent = recent,
+                        onNoticeAction = onNoticeAction,
+                        onNoticeDismiss = onNoticeDismiss,
+                        onReload = { reloadKey++ },
+                        onRestartStore = ::restartStore,
+                        onOpenDetached = { list.show(AppFilter.DETACHED); open(Tab.APPS) },
+                        onOpenExposed = { list.show(AppFilter.NOT_FROM_PLAY, AppFilter.NOT_DETACHED); open(Tab.APPS) },
+                        onOpenHistory = { showHistory = true },
+                    )
+                    Tab.APPS -> AppsScreen(
+                        apps = (state as? LoadState.Loaded)?.apps,
+                        problem = problem,
+                        list = list,
+                        listState = listState,
+                        icons = icons,
+                        applied = applied,
+                        onReload = { reloadKey++ },
+                        onToggle = onToggle,
+                        onLongClick = onLongClick,
+                        onMarkAll = { marked ->
+                            marked.forEach { it.detached = true }
+                            scope.launch {
+                                snackbarHostState.showSnackbar(
+                                    resources.getQuantityString(R.plurals.snackbar_marked_all, marked.size, marked.size)
+                                )
+                            }
+                        },
+                    )
+                    Tab.PRESETS -> PresetsScreen(
+                        apps = apps,
+                        icons = icons,
+                        moduleApps = moduleApps,
+                        problem = problem,
+                        snackbarHostState = snackbarHostState,
+                        onDetach = applyPreset,
+                        onEdit = {
+                            editing = it
+                            editorOpen = true
+                        },
+                    )
+                    Tab.SETTINGS -> SettingsScreen(
+                        version = version,
+                        snackbarHostState = snackbarHostState,
+                        onListImported = { reloadKey++ },
+                        onOpenHistory = { showHistory = true },
+                        onOpenStores = { showStores = true },
+                    )
+                }
+            }
+        }
+        ProvideGlassBackdrop(backdrop) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                SnackbarHost(snackbarHostState)
+                BottomDock(
+                    selected = pager.currentPage,
+                    position = { pager.currentPage + pager.currentPageOffsetFraction },
+                    onSelect = { open(Tab.entries[it]) },
+                    searchRow = if (pager.currentPage == Tab.APPS.ordinal && state is LoadState.Loaded) {
+                        {
+                            AppsSearchRow(
+                                list,
+                                pendingChanges = { apps.count { it.detached != (it.packageName in applied) } },
+                                onDetach = applyChanges,
+                            )
+                        }
+                    } else null,
+                )
+            }
+        }
+
+        OverlayPage(visible = showStores, onBack = { showStores = false }) {
+            TrustedStoresScreen(onBack = { showStores = false })
+        }
+        OverlayPage(visible = showHistory, onBack = { showHistory = false }) {
+            HistoryScreen(onBack = { showHistory = false })
+        }
+        OverlayPage(visible = editorOpen, onBack = { editorOpen = false }) {
+            editing?.let { request ->
+                PresetEditor(
+                    request = request,
+                    apps = apps,
+                    icons = icons,
+                    onCancel = { editorOpen = false },
+                    onSave = { name, packages ->
+                        if (request.id == null) PresetStore.create(name, packages, request.description)
+                        else PresetStore.save(CustomPreset(request.id, name, packages, request.description))
+                        editorOpen = false
+                        scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.presets_saved, name)) }
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The floating bar with what the open tab adds on top of it. While the keyboard is up the sections
+ * fold away and the search sits right on the keyboard.
+ */
+@Composable
+private fun BottomDock(
+    selected: Int,
+    position: () -> Float,
+    onSelect: (Int) -> Unit,
+    searchRow: (@Composable () -> Unit)?,
+) {
+    val navigation = navigationBarHeight()
+    val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+    val typing = searchRow != null && keyboard > navigation + 40.dp
+    val page = MaterialTheme.colorScheme.background
+    // the last row stays drawn while it folds away on another tab
+    var lastRow by remember { mutableStateOf(searchRow) }
+    if (searchRow != null) lastRow = searchRow
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom,
+        modifier = Modifier
+            .fillMaxWidth()
+            // the list fades into the page under the search, so the pills stand apart from the rows
+            .then(
+                if (searchRow == null) Modifier
+                else Modifier
+                    .background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.4f to page.copy(alpha = 0.8f), 1f to page))
+                    // taps between the pills don't reach the rows under them
+                    .pointerInput(Unit) { detectTapGestures { } }
+            )
+            .padding(bottom = if (typing) keyboard + 10.dp else navigation + 16.dp)
+    ) {
+        AnimatedVisibility(
+            visible = searchRow != null,
+            enter = expandVertically(expandFrom = Alignment.Top, clip = false) + fadeIn(),
+            exit = shrinkVertically(shrinkTowards = Alignment.Top, clip = false) + fadeOut(),
+        ) {
+            Box(Modifier.padding(top = 16.dp, bottom = if (typing) 0.dp else 12.dp)) { lastRow?.invoke() }
+        }
+        AnimatedVisibility(
+            visible = !typing,
+            enter = expandVertically(clip = false) + fadeIn(),
+            exit = shrinkVertically(clip = false) + fadeOut(),
+        ) {
+            FloatingBar(
+                tabs = listOf(
+                    // a hop, a squeeze, a tilt and a turn of the gear
+                    BarTab(stringResource(R.string.tab_home), Icons.Filled.Home) { translationY = -7.dp.toPx() * it },
+                    BarTab(stringResource(R.string.tab_apps), ImageVector.vectorResource(R.drawable.ic_apps)) {
+                        scaleX = 1f - 0.28f * it
+                        scaleY = 1f - 0.28f * it
+                    },
+                    BarTab(stringResource(R.string.presets), ImageVector.vectorResource(R.drawable.ic_bookmarks)) {
+                        rotationZ = -18f * it
+                    },
+                    BarTab(stringResource(R.string.settings), Icons.Filled.Settings) { rotationZ = -90f * it },
+                ),
+                selected = selected,
+                position = position,
+                onSelect = onSelect,
+            )
+        }
+    }
+}

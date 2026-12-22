@@ -15,7 +15,6 @@
     <string name="action_reload">Neu laden</string>
     <string name="search_hint">Apps suchen</string>
     <string name="subtitle_hint">Apps von Play-Store-Updates trennen</string>
-    <string name="subtitle_detached">Vom Play Store getrennt: %1$d</string>
     <string name="snackbar_error">Fehler: %1$s</string>
     <string name="snackbar_emptied">Trennliste geleert</string>
     <string name="snackbar_detached">Getrennte Apps: %1$d</string>
@@ -30,7 +29,6 @@
     <string name="obtainium_missing">Obtainium ist nicht installiert, Download-Seite wird geöffnet</string>
     <string name="settings_releases">Releases auf GitHub</string>
     <string name="settings_about">Über</string>
-    <string name="settings_version">Version</string>
     <string name="settings_source">Quellcode</string>
     <string name="settings_appearance">Darstellung</string>
     <string name="settings_theme">Design</string>
@@ -48,8 +46,6 @@
     <string name="update_installing">%1$s wird installiert, die App startet neu</string>
     <string name="update_failed">Update fehlgeschlagen: %1$s</string>
     <string name="update_signature">Diese Kopie ist mit einem anderen Schlüssel signiert. Tippe, um das Release zu öffnen, und installiere die App manuell neu</string>
-    <string name="update_whats_new">Neu in %1$s</string>
-    <string name="update_no_notes">Für diese Version gibt es keine Versionshinweise</string>
     <string name="update_install">Installieren</string>
     <string name="update_later">Später</string>
     <string name="filter_work_profile">Arbeitsprofil</string>
@@ -85,8 +81,6 @@
     <string name="module_action_retry">Erneut prüfen</string>
     <string name="module_reboot_confirm_title">Jetzt neu starten?</string>
     <string name="module_reboot_confirm_text">Das Gerät startet sofort neu. Sichere vorher, was in anderen Apps offen ist.</string>
-    <string name="action_search">Suchen</string>
-    <string name="action_close_search">Suche schließen</string>
     <string name="action_more">Weitere Optionen</string>
     <string name="action_edit">Bearbeiten</string>
     <string name="action_delete">Löschen</string>
@@ -122,14 +116,6 @@
     <string name="preset_category_region">Nach Land</string>
     <string name="preset_china">China</string>
     <string name="preset_china_desc">Chinesische Versionen von WeChat, QQ, Alipay, Bilibili und Douyin, damit Play Store sie nicht durch internationale ersetzt</string>
-    <string name="settings_version_line">Version %1$s</string>
-    <string name="settings_module_checking">Modul wird geprüft…</string>
-    <string name="settings_module_missing">Modul nicht installiert</string>
-    <string name="settings_module_reboot">Modul: Neustart erforderlich</string>
-    <string name="settings_module_off">Modul %1$s ist inaktiv</string>
-    <string name="settings_module_active">Modul %1$s ist aktiv</string>
-    <string name="update_check_short">Nach Updates suchen</string>
-    <string name="update_install_short">Aktualisieren</string>
     <string name="settings_releases_summary">Änderungen und APK-Downloads</string>
     <string name="settings_source_summary">skofqq/zygisk-detach auf GitHub</string>
     <string name="settings_module">zygisk-detach-Modul</string>

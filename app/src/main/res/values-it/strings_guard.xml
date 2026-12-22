@@ -40,7 +40,6 @@
     <string name="auto_detach_summary">Le app installate da ora in poi fuori dal Play Store vengono scollegate da sole, con una notifica</string>
     <string name="trusted_stores">Store esclusi</string>
     <string name="trusted_stores_summary">Le app di questi store non vengono scollegate automaticamente</string>
-    <string name="trusted_stores_text">Le app installate dagli store selezionati non vengono scollegate automaticamente.</string>
     <string name="trusted_stores_on_device">Su questo dispositivo</string>
     <string name="trusted_stores_other">Altri store</string>
     <string name="auto_detach_channel">Scollegamento automatico</string>

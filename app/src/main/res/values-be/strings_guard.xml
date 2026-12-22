@@ -42,7 +42,6 @@
     <string name="auto_detach_summary">Праграмы, якія з гэтага моманту ўсталёўваюцца не з Play Store, адвязваюцца самі, з апавяшчэннем</string>
     <string name="trusted_stores">Крамы-выключэнні</string>
     <string name="trusted_stores_summary">Праграмы з гэтых крам не адвязваюцца аўтаматычна</string>
-    <string name="trusted_stores_text">Праграмы, усталяваныя пазначанымі крамамі, не адвязваюцца аўтаматычна.</string>
     <string name="trusted_stores_on_device">На прыладзе</string>
     <string name="trusted_stores_other">Іншыя крамы</string>
     <string name="auto_detach_channel">Аўтаматычная адвязка</string>

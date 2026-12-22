@@ -8,97 +8,38 @@ import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
 import androidx.core.app.NotificationManagerCompat
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.toShape
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.core.graphics.drawable.toBitmap
 import com.jhc.detach.ui.theme.AppTheme
 import com.jhc.detach.ui.theme.GlassBlurSupported
-import com.jhc.detach.ui.theme.GlassTopBar
-import com.jhc.detach.ui.theme.glassSource
-import com.jhc.detach.ui.theme.glassTopAppBarColors
-import com.jhc.detach.ui.theme.rememberGlassBackdrop
 import com.jhc.detach.ui.theme.ThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -127,42 +68,16 @@ internal fun Context.openUri(uri: String): Boolean = try {
     false
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onListImported: () -> Unit) {
-    var showHistory by rememberSaveable { mutableStateOf(false) }
-    var showStores by rememberSaveable { mutableStateOf(false) }
-    Box {
-        SettingsContent(
-            onBack,
-            onListImported,
-            onOpenHistory = { showHistory = true },
-            onOpenStores = { showStores = true },
-        )
-        OverlayPage(visible = showStores, onBack = { showStores = false }) {
-            TrustedStoresScreen(onBack = { showStores = false })
-        }
-        OverlayPage(visible = showHistory, onBack = { showHistory = false }) {
-            HistoryScreen(onBack = { showHistory = false })
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun SettingsContent(
-    onBack: () -> Unit,
+internal fun SettingsScreen(
+    version: String,
+    snackbarHostState: SnackbarHostState,
     onListImported: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenStores: () -> Unit,
 ) {
     val context = LocalContext.current
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val version = remember {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-    }
     val obtainiumMissing = stringResource(R.string.obtainium_missing)
 
     // export / import of the detach list through the system file picker
@@ -291,6 +206,12 @@ private fun SettingsContent(
     }
     val updates = listOf(
         SettingsItem(
+            Icons.Filled.Notifications,
+            R.string.update_on_launch,
+            stringResource(R.string.update_on_launch_summary),
+            checked = UpdatePrompt.checkOnLaunch,
+        ) { UpdatePrompt.updateCheckOnLaunch(!UpdatePrompt.checkOnLaunch) },
+        SettingsItem(
             Icons.Filled.Refresh,
             R.string.update_check,
             updateSummary,
@@ -343,452 +264,108 @@ private fun SettingsContent(
         ) { context.openUri(ORIGINAL_URL) },
     )
 
-    // what the hero card says about the module and its hook; read once, off the main thread
-    var module by remember { mutableStateOf<ModuleStatus?>(null) }
-    var hook by remember { mutableStateOf<HookState?>(null) }
-    LaunchedEffect(Unit) {
-        module = withContext(Dispatchers.IO) {
-            try {
-                ModuleStatus.read()
-            } catch (_: Exception) {
-                null
-            }
-        }
-        if (module?.installed == true) hook = withContext(Dispatchers.IO) {
-            try {
-                HookCheck.check(listEmpty = DetachList.read().isNullOrEmpty())
-            } catch (_: Exception) {
-                null
-            }
-        }
-    }
-
-    val backdrop = rememberGlassBackdrop()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            GlassTopBar(backdrop, scrolled = { scrollBehavior.state.overlappedFraction }) {
-                LargeFlexibleTopAppBar(
-                    title = { Text(stringResource(R.string.settings)) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.action_back)
-                            )
-                        }
-                    },
-                    colors = glassTopAppBarColors(backdrop),
-                    scrollBehavior = scrollBehavior
-                )
-            }
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) { innerPadding ->
-        LazyColumn(
-            contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding(),
-                bottom = innerPadding.calculateBottomPadding() + 24.dp,
-                start = 16.dp,
-                end = 16.dp
+    var themeDialog by remember { mutableStateOf(false) }
+    var languageDialog by remember { mutableStateOf(false) }
+    val language = AppLanguage.current(context)
+    val appearance = buildList {
+        add(SettingsItem(
+            ImageVector.vectorResource(R.drawable.ic_palette),
+            R.string.settings_theme,
+            stringResource(AppTheme.mode.label),
+        ) { themeDialog = true })
+        add(SettingsItem(
+            ImageVector.vectorResource(R.drawable.ic_language),
+            R.string.settings_language,
+            language.nativeName ?: stringResource(R.string.theme_system),
+        ) { languageDialog = true })
+        if (AppTheme.supportsDynamicColor) add(SettingsItem(
+            ImageVector.vectorResource(R.drawable.ic_contrast),
+            R.string.settings_dynamic_color,
+            stringResource(R.string.settings_dynamic_color_summary),
+            checked = AppTheme.dynamicColor,
+        ) { AppTheme.updateDynamicColor(!AppTheme.dynamicColor) })
+        add(SettingsItem(
+            ImageVector.vectorResource(R.drawable.ic_liquid_glass),
+            R.string.settings_liquid_glass,
+            stringResource(
+                if (GlassBlurSupported) R.string.settings_liquid_glass_summary
+                else R.string.settings_liquid_glass_summary_legacy
             ),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .glassSource(backdrop)
-                .then(if (backdrop != null) Modifier.background(MaterialTheme.colorScheme.background) else Modifier)
-        ) {
-            item(key = "hero") {
-                HeroCard(
-                    version = version,
-                    module = module,
-                    hook = hook,
-                )
-            }
-            appearanceGroup()
-            settingsGroup(R.string.auto_group, automation)
-            settingsGroup(R.string.backup_group, backup)
-            settingsGroup(R.string.settings_updates, updates, launchCheckFirst = true)
-            settingsGroup(R.string.settings_about, about)
-            item(key = "license") {
-                Text(
-                    stringResource(R.string.settings_license),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 20.dp, start = 24.dp, end = 24.dp)
-                )
-            }
-        }
+            checked = AppTheme.liquidGlass,
+        ) { AppTheme.updateLiquidGlass(!AppTheme.liquidGlass) })
     }
-}
 
-/** App identity at the top: icon, version, module state and the one action people come for. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun HeroCard(
-    version: String,
-    module: ModuleStatus?,
-    hook: HookState?,
-) {
-    val context = LocalContext.current
-    val icon = remember {
-        context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap()
-    }
-    Surface(
-        shape = RoundedCornerShape(32.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 8.dp)
-    ) {
-        Column(Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(72.dp)
-                        .clip(MaterialShapes.Cookie9Sided.toShape())
-                        .background(MaterialTheme.colorScheme.primary)
-                ) {
-                    Image(icon, contentDescription = null, modifier = Modifier.size(60.dp))
-                }
-                Column(Modifier.padding(start = 16.dp)) {
-                    Text(
-                        stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.headlineSmallEmphasized,
-                    )
-                    Text(
-                        stringResource(R.string.settings_version_line, version),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-            val (moduleText, moduleOk) = when {
-                module == null -> stringResource(R.string.settings_module_checking) to true
-                !module.installed -> stringResource(R.string.settings_module_missing) to false
-                module.updatePending -> stringResource(R.string.settings_module_reboot) to false
-                module.disabled || module.removing || module.zygiskOff ->
-                    stringResource(R.string.settings_module_off, module.version.orEmpty()) to false
-                else -> stringResource(R.string.settings_module_active, module.version.orEmpty()) to true
-            }
-            // the hook line only makes sense while the module itself is fine
-            val hookLine = if (module == null || !moduleOk || !module.installed) null else when (hook) {
-                null -> null
-                HookState.Working -> stringResource(R.string.hook_working) to true
-                is HookState.Failed -> stringResource(R.string.hook_failed_title) to false
-                HookState.NotLoaded -> stringResource(R.string.hook_missing_title) to false
-                HookState.StoreNotRunning -> stringResource(R.string.hook_store_not_running) to true
-                HookState.ListEmpty -> stringResource(R.string.hook_list_empty) to true
-                HookState.Unknown -> stringResource(R.string.hook_unknown) to true
-            }
-            StatusPill(moduleText, moduleOk, Modifier.padding(top = 16.dp))
-            if (hookLine != null) StatusPill(hookLine.first, hookLine.second, Modifier.padding(top = 8.dp))
-        }
-    }
-}
-
-/** A dot and a line of status: the module, the hook. */
-@Composable
-private fun StatusPill(text: String, ok: Boolean, modifier: Modifier = Modifier) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.6f),
-        modifier = modifier,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-        ) {
-            Box(
-                Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+    PinnedPage(stringResource(R.string.settings), stringResource(R.string.settings_subtitle)) {
+        settingsCard(R.string.settings_appearance, R.string.settings_appearance_hint, appearance)
+        settingsCard(R.string.auto_group, R.string.auto_group_hint, automation)
+        settingsCard(R.string.backup_group, R.string.backup_group_hint, backup)
+        settingsCard(R.string.settings_updates, R.string.settings_updates_hint, updates)
+        settingsCard(R.string.settings_about, R.string.settings_about_hint, about)
+        item(key = "license") {
+            Text(
+                stringResource(R.string.settings_license),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 4.dp)
             )
-            Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
         }
     }
-}
 
-private fun LazyListScope.groupTitle(@StringRes title: Int) {
-    item(key = "title-$title") {
-        Text(
-            stringResource(title),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 12.dp, top = 20.dp, bottom = 8.dp)
+    if (themeDialog) ChoiceDialog(
+        title = stringResource(R.string.settings_theme),
+        options = ThemeMode.entries.map { stringResource(it.label) },
+        selected = AppTheme.mode.ordinal,
+        onSelect = {
+            themeDialog = false
+            AppTheme.updateMode(ThemeMode.entries[it])
+        },
+        onDismiss = { themeDialog = false },
+    )
+    if (languageDialog) {
+        val activity = LocalActivity.current
+        ChoiceDialog(
+            title = stringResource(R.string.settings_language),
+            options = AppLanguage.entries.map { it.nativeName ?: stringResource(R.string.theme_system) },
+            symbols = AppLanguage.entries.map { it.flag },
+            selected = language.ordinal,
+            onSelect = {
+                languageDialog = false
+                if (activity != null) AppLanguage.set(activity, AppLanguage.entries[it])
+            },
+            onDismiss = { languageDialog = false },
         )
     }
 }
 
-/** Leading icon of a settings row: tinted, in a round tonal container. */
-@Composable
-private fun RowIcon(icon: ImageVector) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-    }
-}
-
-private val ThemeMode.icon: Int
-    get() = when (this) {
-        ThemeMode.SYSTEM -> R.drawable.ic_contrast
-        ThemeMode.LIGHT -> R.drawable.ic_light_mode
-        ThemeMode.DARK -> R.drawable.ic_dark_mode
-    }
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun LazyListScope.appearanceGroup() {
-    groupTitle(R.string.settings_appearance)
-    val count = if (AppTheme.supportsDynamicColor) 3 else 2
-    item(key = "theme") {
-        Surface(
-            shape = segmentShape(0, count),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RowIcon(ImageVector.vectorResource(R.drawable.ic_palette))
-                    Text(
-                        stringResource(R.string.settings_theme),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(start = 16.dp)
-                    )
-                }
-                // M3 Expressive connected button group: the picked one rounds into a pill
-                // on a tonal track, so the unpicked buttons are visible against the card
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp)
+private fun LazyListScope.settingsCard(@StringRes title: Int, @StringRes hint: Int, items: List<SettingsItem>) {
+    item(key = title) {
+        SectionCard(stringResource(title), subtitle = stringResource(hint)) {
+            items.forEachIndexed { index, item ->
+                SettingsRow(
+                    title = stringResource(item.title),
+                    summary = item.summary,
+                    leading = { IconTile(item.icon) },
+                    onClick = item.onClick,
+                    checked = item.checked,
+                    divider = index < items.lastIndex,
                 ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(4.dp)
-                ) {
-                    val modes = ThemeMode.entries
-                    modes.forEachIndexed { index, mode ->
-                        ToggleButton(
-                            checked = AppTheme.mode == mode,
-                            onCheckedChange = { AppTheme.updateMode(mode) },
-                            shapes = when (index) {
-                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                            },
-                            // icon above the label leaves the whole width for long words
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 64.dp)
-                                .semantics { role = Role.RadioButton }
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    painterResource(mode.icon),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(ToggleButtonDefaults.IconSize)
-                                )
-                                Text(
-                                    stringResource(mode.label),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.padding(top = 4.dp)
-                                )
-                            }
-                        }
-                    }
-                }
+                    item.progress?.let { progress -> UpdateProgress(progress) }
                 }
             }
         }
     }
-    if (AppTheme.supportsDynamicColor) item(key = "dynamic-color") {
-        Surface(
-            shape = segmentShape(1, count),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(
-                    value = AppTheme.dynamicColor,
-                    role = Role.Switch,
-                    onValueChange = AppTheme::updateDynamicColor
-                )
-        ) {
-            ListItem(
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                leadingContent = { RowIcon(ImageVector.vectorResource(R.drawable.ic_contrast)) },
-                headlineContent = { Text(stringResource(R.string.settings_dynamic_color)) },
-                supportingContent = { Text(stringResource(R.string.settings_dynamic_color_summary)) },
-                trailingContent = {
-                    Switch(
-                        checked = AppTheme.dynamicColor,
-                        onCheckedChange = null,
-                        thumbContent = if (AppTheme.dynamicColor) {
-                            {
-                                Icon(
-                                    Icons.Filled.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
-                        } else null
-                    )
-                },
-            )
-        }
-    }
-    item(key = "liquid-glass") {
-        Surface(
-            shape = segmentShape(count - 1, count),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(
-                    value = AppTheme.liquidGlass,
-                    role = Role.Switch,
-                    onValueChange = AppTheme::updateLiquidGlass
-                )
-        ) {
-            ListItem(
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                leadingContent = { RowIcon(ImageVector.vectorResource(R.drawable.ic_liquid_glass)) },
-                headlineContent = { Text(stringResource(R.string.settings_liquid_glass)) },
-                supportingContent = {
-                    Text(
-                        stringResource(
-                            if (GlassBlurSupported) R.string.settings_liquid_glass_summary
-                            else R.string.settings_liquid_glass_summary_legacy
-                        )
-                    )
-                },
-                trailingContent = {
-                    Switch(
-                        checked = AppTheme.liquidGlass,
-                        onCheckedChange = null,
-                        thumbContent = if (AppTheme.liquidGlass) {
-                            {
-                                Icon(
-                                    Icons.Filled.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
-                        } else null
-                    )
-                },
-            )
-        }
-    }
 }
 
+/** Progress of a check or a download under the row's text; negative while the amount is unknown. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun LazyListScope.settingsGroup(
-    @StringRes title: Int,
-    items: List<SettingsItem>,
-    launchCheckFirst: Boolean = false,
-) {
-    groupTitle(title)
-    val count = items.size + if (launchCheckFirst) 1 else 0
-    if (launchCheckFirst) item(key = "update-on-launch") {
-        Surface(
-            shape = segmentShape(0, count),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(
-                    value = UpdatePrompt.checkOnLaunch,
-                    role = Role.Switch,
-                    onValueChange = UpdatePrompt::updateCheckOnLaunch
-                )
-        ) {
-            ListItem(
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                leadingContent = { RowIcon(Icons.Filled.Notifications) },
-                headlineContent = { Text(stringResource(R.string.update_on_launch)) },
-                supportingContent = { Text(stringResource(R.string.update_on_launch_summary)) },
-                trailingContent = {
-                    Switch(
-                        checked = UpdatePrompt.checkOnLaunch,
-                        onCheckedChange = null,
-                        thumbContent = if (UpdatePrompt.checkOnLaunch) {
-                            {
-                                Icon(
-                                    Icons.Filled.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
-                        } else null
-                    )
-                },
-            )
-        }
-    }
-    val offset = count - items.size
-    itemsIndexed(items, key = { _, item -> item.title }) { index, item ->
-        Surface(
-            shape = segmentShape(index + offset, count),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(
-                    if (item.checked != null) Modifier.toggleable(
-                        value = item.checked,
-                        role = Role.Switch,
-                        onValueChange = { item.onClick() }
-                    ) else Modifier.clickable(onClick = item.onClick)
-                )
-        ) {
-            ListItem(
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                leadingContent = { RowIcon(item.icon) },
-                trailingContent = item.checked?.let { checked ->
-                    {
-                        Switch(
-                            checked = checked,
-                            onCheckedChange = null,
-                            thumbContent = if (checked) {
-                                {
-                                    Icon(
-                                        Icons.Filled.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(SwitchDefaults.IconSize)
-                                    )
-                                }
-                            } else null
-                        )
-                    }
-                },
-                headlineContent = { Text(stringResource(item.title)) },
-                supportingContent = {
-                    Column {
-                        Text(item.summary)
-                        item.progress?.let { progress ->
-                            val modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 8.dp)
-                            if (progress < 0f) LinearWavyProgressIndicator(modifier)
-                            else LinearWavyProgressIndicator(progress = { progress }, modifier = modifier)
-                        }
-                    }
-                },
-            )
-        }
-    }
+@Composable
+private fun UpdateProgress(progress: Float) {
+    val modifier = Modifier
+        .fillMaxWidth()
+        .padding(top = 8.dp)
+    if (progress < 0f) LinearWavyProgressIndicator(modifier)
+    else LinearWavyProgressIndicator(progress = { progress }, modifier = modifier)
 }

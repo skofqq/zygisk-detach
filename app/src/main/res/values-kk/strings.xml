@@ -15,7 +15,6 @@
     <string name="action_reload">Жаңарту</string>
     <string name="search_hint">Қолданбаларды іздеу</string>
     <string name="subtitle_hint">Қолданбаларды Play Store жаңартуларынан ажыратыңыз</string>
-    <string name="subtitle_detached">Play Store-дан ажыратылған: %1$d</string>
     <string name="snackbar_error">Қате: %1$s</string>
     <string name="snackbar_emptied">Ажырату тізімі тазартылды</string>
     <string name="snackbar_detached">Ажыратылған қолданбалар: %1$d</string>
@@ -30,7 +29,6 @@
     <string name="obtainium_missing">Obtainium орнатылмаған, жүктеу беті ашылуда</string>
     <string name="settings_releases">GitHub-тағы релиздер</string>
     <string name="settings_about">Қолданба туралы</string>
-    <string name="settings_version">Нұсқа</string>
     <string name="settings_source">Бастапқы код</string>
     <string name="settings_appearance">Безендіру</string>
     <string name="settings_theme">Тақырып</string>
@@ -48,8 +46,6 @@
     <string name="update_installing">%1$s орнатылуда, қолданба қайта іске қосылады</string>
     <string name="update_failed">Жаңарту қатесі: %1$s</string>
     <string name="update_signature">Бұл көшірме басқа кілтпен қол қойылған. Шығарылымды ашу үшін түртіп, қолданбаны қолмен қайта орнатыңыз</string>
-    <string name="update_whats_new">%1$s нұсқасында не жаңа</string>
-    <string name="update_no_notes">Бұл нұсқаның өзгерістер тізімі жоқ</string>
     <string name="update_install">Орнату</string>
     <string name="update_later">Кейінірек</string>
     <string name="filter_work_profile">Жұмыс профилі</string>
@@ -85,8 +81,6 @@
     <string name="module_action_retry">Қайта тексеру</string>
     <string name="module_reboot_confirm_title">Қазір қайта іске қосу керек пе?</string>
     <string name="module_reboot_confirm_text">Құрылғы бірден қайта іске қосылады. Басқа қолданбалардағы ашық деректерді алдымен сақтаңыз.</string>
-    <string name="action_search">Іздеу</string>
-    <string name="action_close_search">Іздеуді жабу</string>
     <string name="action_more">Тағы</string>
     <string name="action_edit">Өзгерту</string>
     <string name="action_delete">Жою</string>
@@ -122,14 +116,6 @@
     <string name="preset_category_region">Елдер бойынша</string>
     <string name="preset_china">Қытай</string>
     <string name="preset_china_desc">WeChat, QQ, Alipay, Bilibili және Douyin қытайлық нұсқалары: Play Store оларды халықаралық нұсқамен алмастырмауы үшін</string>
-    <string name="settings_version_line">Нұсқа %1$s</string>
-    <string name="settings_module_checking">Модуль тексерілуде…</string>
-    <string name="settings_module_missing">Модуль орнатылмаған</string>
-    <string name="settings_module_reboot">Модуль: қайта жүктеу керек</string>
-    <string name="settings_module_off">%1$s модулі жұмыс істемейді</string>
-    <string name="settings_module_active">%1$s модулі белсенді</string>
-    <string name="update_check_short">Жаңартуды тексеру</string>
-    <string name="update_install_short">Жаңарту</string>
     <string name="settings_releases_summary">Өзгерістер тізімі және APK</string>
     <string name="settings_source_summary">GitHub-тағы skofqq/zygisk-detach</string>
     <string name="settings_module">zygisk-detach модулі</string>

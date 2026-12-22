@@ -40,7 +40,6 @@
     <string name="auto_detach_summary">Las apps que se instalen a partir de ahora desde fuera de Play Store se desvinculan solas, con una notificación</string>
     <string name="trusted_stores">Tiendas excluidas</string>
     <string name="trusted_stores_summary">Las apps de estas tiendas no se desvinculan automáticamente</string>
-    <string name="trusted_stores_text">Las apps instaladas por las tiendas marcadas no se desvinculan automáticamente.</string>
     <string name="trusted_stores_on_device">En este dispositivo</string>
     <string name="trusted_stores_other">Otras tiendas</string>
     <string name="auto_detach_channel">Desvinculación automática</string>
