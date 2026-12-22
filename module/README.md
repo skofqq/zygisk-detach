@@ -25,4 +25,4 @@ Without arguments it opens a menu.
 
 `ANDROID_NDK_HOME=<ndk> module/build.sh` makes `module/out/zygisk-detach-module-<version>.zip`; it needs Rust with the four Android targets and `zip`. `module/tests/run.sh` and `cargo test` in `module/cli` run on a computer.
 
-To release, change `version` and `versionCode` in `template/module.prop` and `update.json` and add a section to `CHANGELOG.md`. A push to `main` publishes `module-v<version>`; it is never marked as the latest release, because the app looks for its own updates there.
+To release, change `version` and `versionCode` in `template/module.prop` and `update.json` and add a `## <version>` section to `CHANGELOG.md`: it becomes the release notes, and root managers show the whole file. A push to `main` publishes `module-v<version>`; it is never marked as the latest release, because the app looks for its own updates there.

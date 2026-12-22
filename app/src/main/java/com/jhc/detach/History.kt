@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.MaterialTheme
@@ -21,13 +23,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -39,6 +46,8 @@ enum class HistorySource(@StringRes val label: Int) {
     PRESET(R.string.history_preset),
     AUTO(R.string.history_auto),
     OUTSIDE(R.string.history_outside),
+    ONCE(R.string.history_once),
+    UNDO(R.string.history_undo),
 }
 
 class HistoryEntry(
@@ -92,10 +101,32 @@ object History {
         }.reversed()
     }
 
+    /**
+     * The list as it was right before [entries]`[index]`: every change from the newest down to that one
+     * taken back from [now]. The entries are newest first.
+     */
+    internal fun listBefore(now: Collection<String>, entries: List<HistoryEntry>, index: Int): Set<String> {
+        val list = now.toMutableSet()
+        for (entry in entries.take(index + 1)) {
+            list -= entry.added.toSet()
+            list += entry.removed
+        }
+        return list
+    }
+
     @Synchronized
     fun clear(context: Context) {
         file(context).delete()
     }
+}
+
+/** What going back to an earlier list changes. */
+private data class Restore(
+    val add: List<String> = emptyList(),
+    val remove: List<String> = emptyList(),
+    val error: String? = null,
+) {
+    val isEmpty get() = add.isEmpty() && remove.isEmpty()
 }
 
 /** An installed app's name, or a known name of one that isn't installed, or the package name. */
@@ -106,7 +137,7 @@ internal fun Context.appLabel(packageName: String): String = try {
 }
 
 @Composable
-fun HistoryScreen(onBack: () -> Unit) {
+fun HistoryScreen(onBack: () -> Unit, onRestored: (List<String>) -> Unit) {
     val context = LocalContext.current
     var entries by remember { mutableStateOf(History.entries(context)) }
     var confirmClear by remember { mutableStateOf(false) }
@@ -128,6 +159,63 @@ fun HistoryScreen(onBack: () -> Unit) {
                 TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
+    }
+
+    // the change to go back to, with what that means for the list as it is now
+    var restoring by remember { mutableStateOf<Restore?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    restoring?.let { restore ->
+        ScaledAlertDialog(
+            onDismissRequest = { if (!busy) restoring = null },
+            title = { Text(stringResource(R.string.history_restore_title)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(
+                        restore.error ?: stringResource(
+                            if (restore.isEmpty) R.string.history_restore_nothing else R.string.history_restore_text
+                        ),
+                        color = if (restore.error != null) MaterialTheme.colorScheme.error else Color.Unspecified,
+                    )
+                    for (pkg in restore.add) ChangeLine("+", label(pkg), MaterialTheme.colorScheme.primary)
+                    for (pkg in restore.remove) ChangeLine("−", label(pkg), MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                if (restore.error == null && !restore.isEmpty) TextButton(enabled = !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        val update = withContext(Dispatchers.IO) {
+                            DetachList.update(
+                                context.applicationContext, restore.add, restore.remove, HistorySource.UNDO
+                            )
+                        }
+                        busy = false
+                        if (update.result.ok) {
+                            restoring = null
+                            entries = History.entries(context)
+                            onRestored(update.list)
+                        } else restoring = restore.copy(error = update.result.err)
+                    }
+                }) { Text(stringResource(R.string.history_restore)) }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { restoring = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+    fun restoreBefore(entry: HistoryEntry) {
+        val index = entries.indexOf(entry)
+        if (index < 0) return
+        scope.launch {
+            val now = withContext(Dispatchers.IO) { DetachList.read() }
+            restoring = if (now == null) Restore(error = context.getString(R.string.error_list_unreadable)) else {
+                val target = History.listBefore(now, entries, index)
+                Restore(add = (target - now.toSet()).sorted(), remove = (now - target).sorted())
+            }
+        }
     }
 
     // entries grouped by day, each day as one card
@@ -164,7 +252,7 @@ fun HistoryScreen(onBack: () -> Unit) {
         days.forEach { (day, dayEntries) ->
             item(key = "day-$day") {
                 SectionCard(day) {
-                    dayEntries.forEach { entry -> HistoryItem(entry, ::label) }
+                    dayEntries.forEach { entry -> HistoryItem(entry, ::label) { restoreBefore(entry) } }
                 }
             }
         }
@@ -172,7 +260,7 @@ fun HistoryScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun HistoryItem(entry: HistoryEntry, label: (String) -> String) {
+private fun HistoryItem(entry: HistoryEntry, label: (String) -> String, onUndo: () -> Unit) {
     val context = LocalContext.current
     Column(
         Modifier
@@ -180,15 +268,18 @@ private fun HistoryItem(entry: HistoryEntry, label: (String) -> String) {
             .padding(horizontal = 18.dp, vertical = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                DateFormat.getTimeFormat(context).format(entry.time),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                " · " + stringResource(entry.source.label),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    DateFormat.getTimeFormat(context).format(entry.time),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    stringResource(entry.source.label),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = onUndo) { Text(stringResource(R.string.history_undo_action)) }
         }
         for (pkg in entry.added) ChangeLine("+", label(pkg), MaterialTheme.colorScheme.primary)
         for (pkg in entry.removed) ChangeLine("−", label(pkg), MaterialTheme.colorScheme.error)
@@ -196,7 +287,7 @@ private fun HistoryItem(entry: HistoryEntry, label: (String) -> String) {
 }
 
 @Composable
-private fun ChangeLine(sign: String, text: String, color: androidx.compose.ui.graphics.Color) {
+private fun ChangeLine(sign: String, text: String, color: Color) {
     Row(Modifier.padding(top = 4.dp)) {
         Text(sign, color = color, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(20.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)

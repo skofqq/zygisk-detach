@@ -10,8 +10,8 @@
     </plurals>
 
     <plurals name="snackbar_marked_all">
-        <item quantity="one">%d App markiert. Tippe auf ✓, um sie abzukoppeln</item>
-        <item quantity="other">%d Apps markiert. Tippe auf ✓, um sie abzukoppeln</item>
+        <item quantity="one">%d App markiert. Tippe auf ✓, um sie zu trennen</item>
+        <item quantity="other">%d Apps markiert. Tippe auf ✓, um sie zu trennen</item>
     </plurals>
 
     <string name="hook_failed_title">Der Hook im Play Store ist fehlgeschlagen</string>

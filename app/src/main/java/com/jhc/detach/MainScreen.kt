@@ -259,13 +259,25 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
             state = loaded.copy(
                 apps = loaded.apps.sortedBy { it.label.lowercase() }.sortedBy { it.packageName !in applied },
                 autoDetached = emptyList(),
+                detachedAgain = emptyList(),
             )
         }
     }
+    fun onceDone(packages: List<String>) =
+        resources.getString(R.string.once_done) + ": " + packages.joinToString(", ") { context.appLabel(it) }
     // automatic detaching may have changed the list while the app was in the background
     LaunchedEffect(hookCheck) {
         if (state !is LoadState.Loaded) return@LaunchedEffect
-        withContext(Dispatchers.IO) { DetachList.read() }?.let { syncApplied(it) }
+        val (again, now) = withContext(Dispatchers.IO) {
+            val again = try {
+                UpdateOnce.check(context.applicationContext)
+            } catch (_: Exception) {
+                emptyList()
+            }
+            again to DetachList.read()
+        }
+        now?.let { syncApplied(it) }
+        if (again.isNotEmpty()) snackbarHostState.showSnackbar(onceDone(again))
     }
     LaunchedEffect(state, hookCheck, applied) {
         if (state !is LoadState.Loaded) return@LaunchedEffect
@@ -279,6 +291,8 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
     }
     // new apps detached automatically while loading
     LaunchedEffect(state) {
+        val again = (state as? LoadState.Loaded)?.detachedAgain.orEmpty()
+        if (again.isNotEmpty()) snackbarHostState.showSnackbar(onceDone(again))
         val auto = (state as? LoadState.Loaded)?.autoDetached.orEmpty()
         if (auto.isNotEmpty()) snackbarHostState.showSnackbar(
             resources.getQuantityString(R.plurals.auto_detach_notification, auto.size, auto.size) +
@@ -302,7 +316,34 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
         if (on && !Integrity.muted(context) && Integrity.isSensitive(context, app.packageName, app.apk)) integrityApp = app
         else app.detached = on
     }
-    val onLongClick: (DetachedApp) -> Unit = { app -> context.openInPlayStore(app.packageName) }
+    var longPressed by remember { mutableStateOf<DetachedApp?>(null) }
+    longPressed?.let { app ->
+        DetachedAppDialog(
+            app,
+            onUpdateOnce = {
+                longPressed = null
+                scope.launch {
+                    val update = withContext(Dispatchers.IO) {
+                        UpdateOnce.start(context.applicationContext, app.packageName)
+                    }
+                    if (update.result.ok) {
+                        syncApplied(update.list)
+                        context.openInPlayStore(app.packageName)
+                    } else snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_error, update.result.err))
+                }
+            },
+            onOpenInPlay = {
+                longPressed = null
+                context.openInPlayStore(app.packageName)
+            },
+            onDismiss = { longPressed = null },
+        )
+    }
+    // an app only in the work profile can't be watched for its update, so it just opens
+    val onLongClick: (DetachedApp) -> Unit = { app ->
+        if (app.packageName in applied && app.installed && app.profileIcon == null) longPressed = app
+        else context.openInPlayStore(app.packageName)
+    }
 
     val pager = rememberPagerState { Tab.entries.size }
     val focusManager = LocalFocusManager.current
@@ -525,7 +566,7 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
             TrustedStoresScreen(onBack = { showStores = false })
         }
         OverlayPage(visible = showHistory, onBack = { showHistory = false }) {
-            HistoryScreen(onBack = { showHistory = false })
+            HistoryScreen(onBack = { showHistory = false }, onRestored = { syncApplied(it) })
         }
         OverlayPage(visible = editorOpen, onBack = { editorOpen = false }) {
             editing?.let { request ->

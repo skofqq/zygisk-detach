@@ -170,7 +170,8 @@ object AutoDetach {
         context.getSystemService(JobScheduler::class.java).cancel(JOB_ID)
     }
 
-    fun notify(context: Context, packages: List<String>) {
+    /** [title] replaces the one about new apps. */
+    fun notify(context: Context, packages: List<String>, title: String? = null) {
         if (packages.isEmpty()) return
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return
@@ -190,7 +191,7 @@ object AutoDetach {
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_apps)
             .setContentTitle(
-                context.resources.getQuantityString(R.plurals.auto_detach_notification, names.size, names.size)
+                title ?: context.resources.getQuantityString(R.plurals.auto_detach_notification, names.size, names.size)
             )
             .setContentText(names.joinToString(", "))
             .setStyle(NotificationCompat.BigTextStyle().bigText(names.joinToString(", ")))

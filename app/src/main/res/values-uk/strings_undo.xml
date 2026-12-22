@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<!-- Updating a detached app once, going back in the history -->
+<resources>
+    <string name="once_action">Оновити один раз</string>
+    <string name="once_text">Цей застосунок відв’язано. «Оновити один раз» прив’яже його, відкриє Play Store і знову відв’яже після оновлення або за годину, якщо оновлення не було.</string>
+    <string name="once_warning">Його встановлено не з Play Store. Якщо це патчена збірка, Play Store може відмовити в оновленні або замінити її своєю.</string>
+    <string name="once_done">Знову відв’язано</string>
+    <string name="history_once">оновити один раз</string>
+    <string name="history_undo">скасування</string>
+    <string name="history_undo_action">Скасувати</string>
+    <string name="history_restore_title">Повернути список, яким він був до цієї зміни?</string>
+    <string name="history_restore_text">Пізніші зміни теж скасуються. Список зміниться так:</string>
+    <string name="history_restore_nothing">Список уже такий, яким був тоді.</string>
+    <string name="history_restore">Повернути</string>
+</resources>
