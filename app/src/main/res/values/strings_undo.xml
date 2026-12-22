@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<!-- Updating a detached app once, going back in the history -->
+<resources>
+    <string name="once_action">Update once</string>
+    <string name="once_text">This app is detached. \"Update once\" attaches it, opens Play Store and detaches it again after the update, or after an hour if there was none.</string>
+    <string name="once_warning">It didn\'t come from Play Store. If it is a patched build, Play Store may refuse the update or replace the build with its own.</string>
+    <string name="once_done">Detached again</string>
+    <string name="history_once">update once</string>
+    <string name="history_undo">undo</string>
+    <string name="history_undo_action">Undo</string>
+    <string name="history_restore_title">Go back to the list before this change?</string>
+    <string name="history_restore_text">Later changes are undone too. The list will change like this:</string>
+    <string name="history_restore_nothing">The list is already the same as it was then.</string>
+    <string name="history_restore">Go back</string>
+</resources>

@@ -2,6 +2,18 @@
 
 Each `## <version>` section becomes the notes of that GitHub release, and the in-app updater shows them before installing. Write them for users, newest version on top.
 
+## 1.16
+
+### English
+
+- Update once: long press a detached app to let Play Store update it. It is detached again right after the update, or after an hour if there was none
+- History: any change can be undone, and the list goes back to what it was before it
+
+### Русский
+
+- «Обновить один раз»: долгое нажатие на отвязанное приложение разрешает Play Store его обновить. После обновления оно снова отвяжется, а если обновления не было, то через час
+- История: любое изменение можно отменить, и список станет таким, каким был до него
+
 ## 1.15
 
 ### English

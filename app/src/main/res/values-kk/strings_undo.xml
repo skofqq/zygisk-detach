@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<!-- Updating a detached app once, going back in the history -->
+<resources>
+    <string name="once_action">Бір рет жаңарту</string>
+    <string name="once_text">Бұл қолданба ажыратылған. «Бір рет жаңарту» оны қайта қосып, Play Store-ды ашады және жаңартудан кейін немесе жаңарту болмаса, бір сағаттан соң қайта ажыратады.</string>
+    <string name="once_warning">Ол Play Store-дан орнатылмаған. Бұл патчталған жинақ болса, Play Store жаңартудан бас тартуы немесе оны өзінікімен алмастыруы мүмкін.</string>
+    <string name="once_done">Қайта ажыратылды</string>
+    <string name="history_once">бір рет жаңарту</string>
+    <string name="history_undo">болдырмау</string>
+    <string name="history_undo_action">Болдырмау</string>
+    <string name="history_restore_title">Тізімді осы өзгеріске дейінгі күйіне қайтару керек пе?</string>
+    <string name="history_restore_text">Кейінгі өзгерістер де болдырылмайды. Тізім былай өзгереді:</string>
+    <string name="history_restore_nothing">Тізім қазірдің өзінде сол кездегідей.</string>
+    <string name="history_restore">Қайтару</string>
+</resources>

@@ -173,6 +173,13 @@ internal fun loadApps(context: Context, packageManager: PackageManager, userMana
         emptyList()
     }
 
+    try {
+        UpdateOnce.check(context)
+        UpdateOnce.schedule(context)
+    } catch (_: Exception) {
+        // the job tries again
+    }
+
     val apps = packageManager.getInstalledPackages(0).mapNotNull {
         it.applicationInfo?.let { info ->
             val system = info.flags and ApplicationInfo.FLAG_SYSTEM != 0

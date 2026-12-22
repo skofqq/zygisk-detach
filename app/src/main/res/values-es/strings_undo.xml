@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<!-- Updating a detached app once, going back in the history -->
+<resources>
+    <string name="once_action">Actualizar una vez</string>
+    <string name="once_text">Esta aplicación está desvinculada. «Actualizar una vez» la vincula, abre Play Store y la desvincula de nuevo tras la actualización, o al cabo de una hora si no hubo ninguna.</string>
+    <string name="once_warning">No procede de Play Store. Si es una versión parcheada, Play Store puede rechazar la actualización o sustituirla por la suya.</string>
+    <string name="once_done">Desvinculada de nuevo</string>
+    <string name="history_once">actualizar una vez</string>
+    <string name="history_undo">deshacer</string>
+    <string name="history_undo_action">Deshacer</string>
+    <string name="history_restore_title">¿Volver a la lista anterior a este cambio?</string>
+    <string name="history_restore_text">También se deshacen los cambios posteriores. La lista cambiará así:</string>
+    <string name="history_restore_nothing">La lista ya es igual que entonces.</string>
+    <string name="history_restore">Volver</string>
+</resources>
