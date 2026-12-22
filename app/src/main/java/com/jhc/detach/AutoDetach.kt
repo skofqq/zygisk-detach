@@ -145,7 +145,7 @@ object AutoDetach {
             } else {
                 val toAdd = fresh.map { it.substringBefore(':') }.toSet() - current.toSet()
                 if (toAdd.isNotEmpty()) {
-                    val result = DetachList.write(context, current + toAdd, HistorySource.AUTO)
+                    val result = DetachList.update(context, add = toAdd, source = HistorySource.AUTO).result
                     // the module's CLI restarts Play Store itself, so it picks up the new list
                     if (result.ok) detached = toAdd.toList() else pending = fresh
                 }

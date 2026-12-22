@@ -65,7 +65,7 @@ internal object Backup {
             val merged = (current + fromFile).distinct()
             val added = merged.size - current.size
             if (added > 0) {
-                val result = DetachList.write(context, merged, HistorySource.IMPORT)
+                val result = DetachList.update(context, add = fromFile, source = HistorySource.IMPORT).result
                 if (!result.ok) return@withContext Result.Failed(result.err)
             }
             Result.Imported(added, merged.size)
@@ -141,8 +141,12 @@ internal object AutoBackup {
     fun lastTime(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("time", 0)
 
-    /** Writes [packages] to the backup file, creating it on first use. Does nothing while off. */
+    /**
+     * Writes [packages] to the backup file, creating it on first use. Does nothing while off. An empty
+     * list never replaces the last backup: after a reset or a lost list it is the only copy left.
+     */
     fun run(context: Context, packages: List<String>) {
+        if (packages.isEmpty()) return
         val folder = folder(context) ?: return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         try {

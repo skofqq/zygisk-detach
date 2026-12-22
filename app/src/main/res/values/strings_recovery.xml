@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<!-- A list the module can't read, and installing our module -->
+<resources>
+    <string name="error_list_unreadable">Couldn\'t read the detach list</string>
+    <string name="list_unreadable_text">The module\'s list is damaged or the module didn\'t answer. Nothing has been erased: restore the last list the app saw, or check again.</string>
+    <plurals name="list_restore_known">
+        <item quantity="one">Restore %d app</item>
+        <item quantity="other">Restore %d apps</item>
+    </plurals>
+    <string name="list_start_empty">Start with an empty list</string>
+    <string name="list_start_empty_title">Erase the list?</string>
+    <string name="list_start_empty_text">The module\'s list and the copy the app remembers will be erased. The automatic backup file stays.</string>
+    <string name="module_zygisk_missing_title">Zygisk is not installed</string>
+    <string name="module_zygisk_missing_text">KernelSU and APatch have no Zygisk of their own. Install a module that provides it, such as ReZygisk or Zygisk Next, and reboot, otherwise the module can\'t hide updates from Play Store.</string>
+    <string name="module_action_install">Install module</string>
+    <string name="module_installing">Installing the module…</string>
+    <string name="module_switch_title">A better module is available</string>
+    <string name="module_switch_text">You have the original module by j-hc (%1$s). Ours (%2$s) also works with ReZygisk 1.0.0, confirms that the hook really works and detaches new apps right away. Your list stays; a reboot is needed.</string>
+</resources>

@@ -2,6 +2,26 @@
 
 Each `## <version>` section becomes the notes of that GitHub release, and the in-app updater shows them before installing. Write them for users, newest version on top.
 
+## 1.15
+
+### English
+
+- Our own zygisk-detach module, based on the one by j-hc: it works with ReZygisk 1.0.0, detaches new apps within seconds and confirms that the hook really works. The app installs and updates it with one tap; your list stays
+- The hook check no longer trusts a hook that was placed but never used (with our module)
+- The detach list is no longer erased when the module can't read it: the app says so and offers to restore the last list it saw
+- An empty list no longer replaces the automatic backup
+- Applying changes or a preset no longer undoes apps that were detached automatically while the app was open
+- On KernelSU and APatch the app notices when no Zygisk module is installed and says what to install, instead of offering to restart Play Store
+
+### Русский
+
+- Собственный модуль zygisk-detach на основе модуля от j-hc: работает с ReZygisk 1.0.0, отвязывает новые приложения за секунды и подтверждает, что хук действительно работает. Приложение ставит и обновляет его одной кнопкой, список сохраняется
+- Проверка хука больше не верит хуку, который установлен, но ни разу не сработал (с нашим модулем)
+- Список отвязанных приложений больше не стирается, если модуль не смог его прочитать: приложение сообщает об этом и предлагает восстановить последний список, который видело
+- Пустой список больше не заменяет автобэкап
+- Применение изменений или пресета больше не отменяет автоотвязку, которая сработала, пока приложение было открыто
+- На KernelSU и APatch приложение замечает, что модуль Zygisk не установлен, и подсказывает, что поставить, а не предлагает перезапустить Play Store
+
 ## 1.14
 
 ### English

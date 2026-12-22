@@ -1,0 +1,7 @@
+id=zygisk-detach
+name=Zygisk Detach
+version=v1.0
+versionCode=1000
+author=skofqq, based on zygisk-detach by j-hc
+description=Stops Play Store from updating the apps you choose. Pick them in the Zygisk Detach app.
+updateJson=https://raw.githubusercontent.com/skofqq/zygisk-detach/main/module/update.json
