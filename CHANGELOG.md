@@ -8,7 +8,6 @@ Each `## <version>` section becomes the notes of that GitHub release, and the in
 
 - Our own zygisk-detach module, based on the one by j-hc: it works with ReZygisk 1.0.0, detaches new apps within seconds and confirms that the hook really works. The app installs and updates it with one tap; your list stays
 - The hook check no longer trusts a hook that was placed but never used (with our module)
-
 - The detach list is no longer erased when the module can't read it: the app says so and offers to restore the last list it saw
 - An empty list no longer replaces the automatic backup
 - Applying changes or a preset no longer undoes apps that were detached automatically while the app was open
