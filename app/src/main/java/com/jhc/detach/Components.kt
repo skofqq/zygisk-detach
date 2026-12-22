@@ -62,6 +62,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -133,6 +134,9 @@ internal fun PinnedPage(
     val backdrop = rememberGlassBackdrop()
     val density = LocalDensity.current
     var headerHeight by remember { mutableStateOf(0.dp) }
+    // the height to keep is measured anew when the header itself changes: loaded, resized, translated
+    val headerKey = Triple(LocalConfiguration.current, density, placeholder == null)
+    var remeasure by remember(headerKey) { mutableStateOf(true) }
     val scrolled by remember(listState) {
         derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
     }
@@ -157,25 +161,28 @@ internal fun PinnedPage(
             )
         }
         ProvideGlassBackdrop(backdrop) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .onSizeChanged {
-                        val height = with(density) { it.height.toDp() }
-                        if (height > headerHeight) headerHeight = height
-                    }
-                    // taps on the header never reach the rows under it
-                    .pointerInput(Unit) { detectTapGestures { } }
-                    .then(if (backdrop == null) Modifier.background(page) else Modifier)
-            ) {
-                GlassTopBar(backdrop, scrolled = { if (collapsed) 1f else 0f }) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(), bottom = 6.dp)
-                    ) {
-                        PageTitle(title, subtitle, collapsed, onBack, actions)
-                        headerExtra()
+            key(headerKey) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged {
+                            val height = with(density) { it.height.toDp() }
+                            if (remeasure || height > headerHeight) headerHeight = height
+                            remeasure = false
+                        }
+                        // taps on the header never reach the rows under it
+                        .pointerInput(Unit) { detectTapGestures { } }
+                        .then(if (backdrop == null) Modifier.background(page) else Modifier)
+                ) {
+                    GlassTopBar(backdrop, scrolled = { if (collapsed) 1f else 0f }) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(), bottom = 6.dp)
+                        ) {
+                            PageTitle(title, subtitle, collapsed, onBack, actions)
+                            headerExtra()
+                        }
                     }
                 }
             }
