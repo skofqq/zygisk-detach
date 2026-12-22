@@ -16,5 +16,5 @@
     <string name="module_action_install">Modul installieren</string>
     <string name="module_installing">Modul wird installiert…</string>
     <string name="module_switch_title">Ein besseres Modul ist verfügbar</string>
-    <string name="module_switch_text">Du hast das Originalmodul von j-hc (%1$s). Unseres (%2$s) funktioniert auch mit ReZygisk 1.0.0, bestätigt, dass der Hook wirklich arbeitet, und koppelt neue Apps sofort ab. Deine Liste bleibt erhalten; ein Neustart ist nötig.</string>
+    <string name="module_switch_text">Du hast das Originalmodul von j-hc (%1$s). Unseres (%2$s) funktioniert auch mit ReZygisk 1.0.0, bestätigt, dass der Hook wirklich arbeitet, und trennt neue Apps sofort. Deine Liste bleibt erhalten; ein Neustart ist nötig.</string>
 </resources>

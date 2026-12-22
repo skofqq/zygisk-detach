@@ -259,9 +259,12 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
             state = loaded.copy(
                 apps = loaded.apps.sortedBy { it.label.lowercase() }.sortedBy { it.packageName !in applied },
                 autoDetached = emptyList(),
+                detachedAgain = emptyList(),
             )
         }
     }
+    fun onceDone(packages: List<String>) =
+        resources.getString(R.string.once_done) + ": " + packages.joinToString(", ") { context.appLabel(it) }
     // automatic detaching may have changed the list while the app was in the background
     LaunchedEffect(hookCheck) {
         if (state !is LoadState.Loaded) return@LaunchedEffect
@@ -274,9 +277,7 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
             again to DetachList.read()
         }
         now?.let { syncApplied(it) }
-        if (again.isNotEmpty()) snackbarHostState.showSnackbar(
-            resources.getString(R.string.once_done) + ": " + again.joinToString(", ") { context.appLabel(it) }
-        )
+        if (again.isNotEmpty()) snackbarHostState.showSnackbar(onceDone(again))
     }
     LaunchedEffect(state, hookCheck, applied) {
         if (state !is LoadState.Loaded) return@LaunchedEffect
@@ -290,6 +291,8 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
     }
     // new apps detached automatically while loading
     LaunchedEffect(state) {
+        val again = (state as? LoadState.Loaded)?.detachedAgain.orEmpty()
+        if (again.isNotEmpty()) snackbarHostState.showSnackbar(onceDone(again))
         val auto = (state as? LoadState.Loaded)?.autoDetached.orEmpty()
         if (auto.isNotEmpty()) snackbarHostState.showSnackbar(
             resources.getQuantityString(R.plurals.auto_detach_notification, auto.size, auto.size) +

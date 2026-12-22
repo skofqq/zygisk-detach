@@ -3,9 +3,9 @@
 <!-- Updating a detached app once, going back in the history -->
 <resources>
     <string name="once_action">Einmal aktualisieren</string>
-    <string name="once_text">Diese App ist abgekoppelt. „Einmal aktualisieren“ koppelt sie an, öffnet den Play Store und koppelt sie nach dem Update wieder ab, oder nach einer Stunde, falls es keines gab.</string>
+    <string name="once_text">Diese App ist getrennt. „Einmal aktualisieren“ verbindet sie wieder, öffnet den Play Store und trennt sie nach dem Update erneut, oder nach einer Stunde, falls es keines gab.</string>
     <string name="once_warning">Sie stammt nicht aus dem Play Store. Ist es eine gepatchte Version, kann der Play Store das Update verweigern oder sie durch seine eigene ersetzen.</string>
-    <string name="once_done">Wieder abgekoppelt</string>
+    <string name="once_done">Wieder getrennt</string>
     <string name="history_once">einmal aktualisieren</string>
     <string name="history_undo">rückgängig</string>
     <string name="history_undo_action">Rückgängig</string>

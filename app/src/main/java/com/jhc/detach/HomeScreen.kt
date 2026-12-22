@@ -73,6 +73,8 @@ internal fun HomeScreen(
         item(key = "status") {
             Column {
                 ModuleNotices(notices, onNoticeAction, onNoticeDismiss)
+                // with the notice's own margin, as much as between the other cards
+                if (notices.isNotEmpty()) Spacer(Modifier.height(6.dp))
                 StatusCard(module, hook, broken = notices.any { it.critical }, detached, onReload, onRestartStore)
             }
         }

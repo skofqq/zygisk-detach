@@ -268,16 +268,17 @@ private fun HistoryItem(entry: HistoryEntry, label: (String) -> String, onUndo: 
             .padding(horizontal = 18.dp, vertical = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                DateFormat.getTimeFormat(context).format(entry.time),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                " · " + stringResource(entry.source.label),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    DateFormat.getTimeFormat(context).format(entry.time),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    stringResource(entry.source.label),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             TextButton(onClick = onUndo) { Text(stringResource(R.string.history_undo_action)) }
         }
         for (pkg in entry.added) ChangeLine("+", label(pkg), MaterialTheme.colorScheme.primary)

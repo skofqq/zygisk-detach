@@ -107,6 +107,8 @@ internal sealed interface LoadState {
         val module: ModuleStatus,
         /** Detached automatically during this load: new apps from outside Play Store. */
         val autoDetached: List<String> = emptyList(),
+        /** Put back on the list during this load after [UpdateOnce]. */
+        val detachedAgain: List<String> = emptyList(),
     ) : LoadState
 }
 
@@ -173,11 +175,11 @@ internal fun loadApps(context: Context, packageManager: PackageManager, userMana
         emptyList()
     }
 
-    try {
-        UpdateOnce.check(context)
-        UpdateOnce.schedule(context)
+    val detachedAgain = try {
+        UpdateOnce.check(context).also { UpdateOnce.schedule(context) }
     } catch (_: Exception) {
         // the job tries again
+        emptyList()
     }
 
     val apps = packageManager.getInstalledPackages(0).mapNotNull {
@@ -207,7 +209,9 @@ internal fun loadApps(context: Context, packageManager: PackageManager, userMana
         }
     }
     apps.forEach { it.detached = alDetach.contains(it.packageName) }
-    return LoadState.Loaded(apps.sortedBy { it.label.lowercase() }.sortedBy { !it.detached }, module, autoDetached)
+    return LoadState.Loaded(
+        apps.sortedBy { it.label.lowercase() }.sortedBy { !it.detached }, module, autoDetached, detachedAgain
+    )
 }
 
 /** Shapes of a segmented list: large outer corners, small inner corners. */
