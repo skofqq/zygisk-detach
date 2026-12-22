@@ -91,6 +91,16 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
         state = loaded
     }
 
+    // takes over the module's list; switches the user moved but hasn't applied yet stay as they are
+    fun syncApplied(list: Collection<String>) {
+        val now = list.toHashSet()
+        for (app in (state as? LoadState.Loaded)?.apps.orEmpty()) {
+            val listed = app.packageName in now
+            if (listed != (app.packageName in applied)) app.detached = listed
+        }
+        applied = now
+    }
+
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = context.resources
@@ -126,7 +136,10 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
             module.removing -> add(ModuleNotice.Removing)
             module.updatePending || enabledModule -> add(ModuleNotice.Reboot)
             module.disabled -> add(ModuleNotice.Disabled)
+            // a hook that works is the better proof, should the provider be one the check doesn't know
+            hook == HookState.Working -> {}
             module.zygiskOff -> add(ModuleNotice.ZygiskOff)
+            module.zygiskMissing -> add(ModuleNotice.ZygiskMissing)
         }
         val latest = latestModule
         val current = module.version
@@ -159,7 +172,7 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
                 withContext(Dispatchers.IO) { ModuleStatus.keep() }
                 reloadKey++
             }
-            ModuleNotice.ZygiskOff, is ModuleNotice.Conflict -> {}
+            ModuleNotice.ZygiskOff, ModuleNotice.ZygiskMissing, is ModuleNotice.Conflict -> {}
             is ModuleNotice.Outdated -> context.openUri(MODULE_RELEASES)
             is ModuleNotice.HookFailed, ModuleNotice.HookMissing -> restartStore()
         }
@@ -219,6 +232,11 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
                 autoDetached = emptyList(),
             )
         }
+    }
+    // automatic detaching may have changed the list while the app was in the background
+    LaunchedEffect(hookCheck) {
+        if (state !is LoadState.Loaded) return@LaunchedEffect
+        withContext(Dispatchers.IO) { DetachList.read() }?.let { syncApplied(it) }
     }
     LaunchedEffect(state, hookCheck, applied) {
         if (state !is LoadState.Loaded) return@LaunchedEffect
@@ -291,6 +309,25 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
                 onRetry = { reloadKey++ },
             )
         }
+        is LoadState.ListUnreadable -> { padding ->
+            fun recover(packages: List<String>) {
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        DetachList.recover(context.applicationContext, packages)
+                    }
+                    if (result.ok) reloadKey++
+                    else snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_error, result.err))
+                }
+            }
+            ListUnreadableScreen(
+                error = s.error,
+                lastKnown = s.lastKnown.size,
+                innerPadding = padding,
+                onRestore = { recover(s.lastKnown) },
+                onStartEmpty = { recover(emptyList()) },
+                onRetry = { reloadKey++ },
+            )
+        }
         is LoadState.Failed -> { padding ->
             Box(
                 Modifier
@@ -311,11 +348,20 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
     val applyChanges: () -> Unit = {
         focusManager.clearFocus()
         scope.launch {
-            val detached = apps.filter { it.detached }.map { it.packageName }
-            val result = withContext(Dispatchers.IO) {
-                DetachList.write(context.applicationContext, detached, HistorySource.MANUAL)
+            // only what the user switched goes to the module, not the whole list as it was at start
+            val changed = apps.filter { it.detached != (it.packageName in applied) }
+            val (on, off) = changed.partition { it.detached }
+            val update = withContext(Dispatchers.IO) {
+                DetachList.update(
+                    context.applicationContext,
+                    add = on.map { it.packageName },
+                    remove = off.map { it.packageName },
+                    source = HistorySource.MANUAL,
+                )
             }
-            if (result.ok) applied = detached.toSet()
+            val result = update.result
+            val detached = update.list
+            if (result.ok) syncApplied(detached)
             snackbarHostState.showSnackbar(
                 when {
                     !result.ok -> resources.getString(R.string.snackbar_error, result.err)
@@ -328,12 +374,12 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
     val applyPreset: (List<String>) -> Unit = { packages ->
         // the picked apps join what the module already has; other pending switches stay pending
         packages.forEach { pkg -> apps.firstOrNull { it.packageName == pkg }?.detached = true }
-        val target = applied + packages
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                DetachList.write(context.applicationContext, target.toList(), HistorySource.PRESET)
+            val update = withContext(Dispatchers.IO) {
+                DetachList.update(context.applicationContext, add = packages, source = HistorySource.PRESET)
             }
-            if (result.ok) applied = target
+            val result = update.result
+            if (result.ok) syncApplied(update.list)
             snackbarHostState.showSnackbar(
                 if (result.ok) resources.getQuantityString(
                     R.plurals.snackbar_preset_detached, packages.size, packages.size

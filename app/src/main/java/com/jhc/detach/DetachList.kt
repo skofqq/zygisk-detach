@@ -15,12 +15,45 @@ internal object DetachList {
         return if (list.ok) list.out.splitn().map { it.trim() }.filter { it.isNotEmpty() } else null
     }
 
+    /** What [update] did: the shell result, and the module's whole list after it. */
+    class Update(val result: ShellResult, val list: List<String>)
+
     /**
-     * Replaces the list with [packages]. Returns the shell result; on success the change is recorded
-     * as coming from [source] and backed up.
+     * Adds and removes packages on top of what the module has right now, so a change made by something
+     * else in the meantime (automatic detaching runs in the background) is never undone by accident.
      */
-    fun write(context: Context, packages: List<String>, source: HistorySource): ShellResult {
-        val before = read().orEmpty()
+    @Synchronized
+    fun update(
+        context: Context,
+        add: Collection<String>,
+        remove: Collection<String> = emptyList(),
+        source: HistorySource,
+    ): Update {
+        val before = read()
+            ?: return Update(ShellResult(false, "", context.getString(R.string.error_list_unreadable)), emptyList())
+        val after = mergeList(before, add, remove)
+        // nothing to write: don't restart Play Store for it
+        if (after == before) return Update(ShellResult(true, "", ""), before)
+        val result = replace(context, before, after, source)
+        return Update(result, if (result.ok) after else before)
+    }
+
+    internal fun mergeList(now: List<String>, add: Collection<String>, remove: Collection<String>): List<String> =
+        (now + add).distinct() - remove.toSet()
+
+    /** The list as the app last saw it, empty if it never did. */
+    fun lastKnown(context: Context): List<String> =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_KNOWN, null)
+            .orEmpty().split(' ').filter { it.isNotEmpty() }
+
+    /** Puts [packages] in place of a list the module can't read any more. */
+    @Synchronized
+    fun recover(context: Context, packages: List<String>): ShellResult =
+        replace(context, lastKnown(context), packages, HistorySource.MANUAL)
+
+    private fun replace(
+        context: Context, before: List<String>, packages: List<String>, source: HistorySource,
+    ): ShellResult {
         val result = if (packages.isEmpty()) runShell("$DETACH_BIN reset")
         else runShell("$DETACH_BIN detachall ${packages.joinToString(" ")}")
         if (result.ok) changed(context, before, packages, source)
@@ -37,6 +70,7 @@ internal object DetachList {
      * Called with the list as it was read at start: if something else changed it since the app last
      * saw it (the module's own CLI, another app, a reflash), that goes into the history too.
      */
+    @Synchronized
     fun noticeOutsideChanges(context: Context, now: List<String>) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val known = prefs.getString(KEY_KNOWN, null)

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<!-- A list the module can't read, and root managers without Zygisk -->
+<resources>
+    <string name="error_list_unreadable">Тізімді оқу мүмкін болмады</string>
+    <string name="list_unreadable_text">Модуль тізімі зақымдалған немесе модуль жауап бермеді. Ештеңе өшірілген жоқ: қолданба соңғы көрген тізімді қалпына келтіріңіз немесе қайта тексеріңіз.</string>
+    <plurals name="list_restore_known">
+        <item quantity="one">%d қолданбаны қалпына келтіру</item>
+        <item quantity="other">%d қолданбаны қалпына келтіру</item>
+    </plurals>
+    <string name="list_start_empty">Бос тізімнен бастау</string>
+    <string name="module_zygisk_missing_title">Zygisk орнатылмаған</string>
+    <string name="module_zygisk_missing_text">KernelSU мен APatch-та өз Zygisk-і жоқ. Оны қосатын модульді, мысалы ReZygisk немесе Zygisk Next, орнатып, құрылғыны қайта іске қосыңыз, әйтпесе модуль жаңартуларды Play Store-дан жасыра алмайды.</string>
+</resources>

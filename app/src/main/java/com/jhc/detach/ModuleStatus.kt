@@ -24,6 +24,8 @@ data class ModuleStatus(
     val updatePending: Boolean,
     /** Magisk reports Zygisk off and no other Zygisk provider module is active. */
     val zygiskOff: Boolean,
+    /** No Magisk (KernelSU, APatch) and no module that provides Zygisk is active. */
+    val zygiskMissing: Boolean = false,
     /** Other active modules that also detach apps or write the detach list: names from module.prop. */
     val conflicts: List<String> = emptyList(),
 ) {
@@ -38,11 +40,19 @@ data class ModuleStatus(
                 [ -d /data/adb/modules_update/$MODULE_ID ] && echo has:update
                 sed -n 's/^version=/prop:version=/p' ${'$'}M/module.prop 2>/dev/null
                 if command -v magisk >/dev/null 2>&1; then
+                  echo has:magisk
                   magisk --sqlite "SELECT value FROM settings WHERE key='zygisk'" 2>/dev/null | sed 's/^/zygisk:/'
                 fi
+                # the Zygisk built into SukiSU-Ultra has no module
+                [ -f /data/adb/ksu/.builtin_zygisk ] && echo has:provider
                 for d in /data/adb/modules/*; do
                   case "${'$'}{d##*/}" in ($MODULE_ID) continue;; esac
-                  case "${'$'}{d##*/}" in (*[Zz]ygisk*) [ -f "${'$'}d/disable" ] || echo has:provider;; esac
+                  case "${'$'}{d##*/}" in (rezygisk|zygisksu|zygisknextsu|*[Nn]eozygisk*|*[Nn]yazygisk*)
+                    [ -f "${'$'}d/disable" ] || [ -f "${'$'}d/remove" ] || echo has:provider;; esac
+                  # a provider under another id still ships its daemon
+                  for z in "${'$'}d"/bin/zygiskd* "${'$'}d"/bin/zygisk-ptrace*; do
+                    [ -f "${'$'}z" ] && [ ! -f "${'$'}d/disable" ] && [ ! -f "${'$'}d/remove" ] && echo has:provider
+                  done
                   [ -f "${'$'}d/disable" ] || [ -f "${'$'}d/remove" ] && continue
                   # another detach module, or one whose boot scripts rewrite the list (play-detach,
                   # morphe-autodetach, ReVanced modules with their own detach step)
@@ -67,6 +77,7 @@ data class ModuleStatus(
                 updatePending = has("update"),
                 // Magisk prints "value=0"; without Magisk (KernelSU, APatch) nothing is printed
                 zygiskOff = zygiskSetting?.substringAfter("value=")?.trim() == "0" && !has("provider"),
+                zygiskMissing = !has("magisk") && !has("provider"),
                 conflicts = lines.filter { it.startsWith("conflict:") }
                     .map { it.substringAfter(':').trim() }.filter { it.isNotEmpty() }.distinct(),
             )

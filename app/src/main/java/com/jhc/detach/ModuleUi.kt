@@ -39,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -54,6 +55,8 @@ sealed class ModuleNotice(
     data object Reboot : ModuleNotice(R.string.module_reboot_title, R.string.module_action_reboot, true)
     data object Removing : ModuleNotice(R.string.module_removing_title, R.string.module_action_keep, true)
     data object ZygiskOff : ModuleNotice(R.string.module_zygisk_off_title, 0, true)
+    /** KernelSU or APatch without a module that provides Zygisk. */
+    data object ZygiskMissing : ModuleNotice(R.string.module_zygisk_missing_title, 0, true)
     data class Outdated(val current: String, val latest: String) :
         ModuleNotice(R.string.module_outdated_title, R.string.module_action_releases, false)
     /** The module said in the log that hooking Play Store failed. */
@@ -80,6 +83,7 @@ private fun ModuleNotice.text(): String = when (this) {
     ModuleNotice.Reboot -> stringResource(R.string.module_reboot_text)
     ModuleNotice.Removing -> stringResource(R.string.module_removing_text)
     ModuleNotice.ZygiskOff -> stringResource(R.string.module_zygisk_off_text)
+    ModuleNotice.ZygiskMissing -> stringResource(R.string.module_zygisk_missing_text)
     is ModuleNotice.Outdated -> stringResource(R.string.module_outdated_text, latest, current)
     is ModuleNotice.HookFailed -> stringResource(R.string.hook_failed_text, error)
     ModuleNotice.HookMissing -> stringResource(R.string.hook_missing_text)
@@ -216,6 +220,62 @@ fun NoModuleScreen(
             OutlinedButton(onClick = onRetry) {
                 Text(stringResource(R.string.module_action_retry))
             }
+        }
+    }
+}
+
+/** Shown when the module can't read its list: nothing is erased until the user picks what to do. */
+@Composable
+fun ListUnreadableScreen(
+    error: String,
+    lastKnown: Int,
+    innerPadding: PaddingValues,
+    onRestore: () -> Unit,
+    onStartEmpty: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.widthIn(max = 480.dp)
+        ) {
+            Icon(
+                Icons.Filled.Warning,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(48.dp)
+            )
+            Text(
+                stringResource(R.string.error_list_unreadable),
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                stringResource(R.string.list_unreadable_text),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            if (error.isNotEmpty()) Text(
+                error,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(8.dp))
+            if (lastKnown > 0) Button(onClick = onRestore) {
+                Text(pluralStringResource(R.plurals.list_restore_known, lastKnown, lastKnown))
+            }
+            OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.module_action_retry)) }
+            TextButton(onClick = onStartEmpty) { Text(stringResource(R.string.list_start_empty)) }
         }
     }
 }

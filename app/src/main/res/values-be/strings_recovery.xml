@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<!-- A list the module can't read, and root managers without Zygisk -->
+<resources>
+    <string name="error_list_unreadable">Не ўдалося прачытаць спіс</string>
+    <string name="list_unreadable_text">Спіс модуля пашкоджаны або модуль не адказаў. Нічога не сцёрта: аднавіце апошні спіс, які бачыла праграма, або праверце яшчэ раз.</string>
+    <plurals name="list_restore_known">
+        <item quantity="one">Аднавіць %d праграму</item>
+        <item quantity="few">Аднавіць %d праграмы</item>
+        <item quantity="many">Аднавіць %d праграм</item>
+        <item quantity="other">Аднавіць %d праграмы</item>
+    </plurals>
+    <string name="list_start_empty">Пачаць з пустога спіса</string>
+    <string name="module_zygisk_missing_title">Zygisk не ўсталяваны</string>
+    <string name="module_zygisk_missing_text">У KernelSU і APatch няма ўласнага Zygisk. Усталюйце модуль, які яго дадае, напрыклад ReZygisk або Zygisk Next, і перазагрузіцеся, інакш модуль не зможа хаваць абнаўленні ад Play Store.</string>
+</resources>

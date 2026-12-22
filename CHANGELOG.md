@@ -2,6 +2,22 @@
 
 Each `## <version>` section becomes the notes of that GitHub release, and the in-app updater shows them before installing. Write them for users, newest version on top.
 
+## 1.14.1
+
+### English
+
+- The detach list is no longer erased when the module can't read it: the app says so and offers to restore the last list it saw
+- An empty list no longer replaces the automatic backup
+- Applying changes or a preset no longer undoes apps that were detached automatically while the app was open
+- On KernelSU and APatch the app notices when no Zygisk module is installed and says what to install, instead of offering to restart Play Store
+
+### Русский
+
+- Список отвязанных приложений больше не стирается, если модуль не смог его прочитать: приложение сообщает об этом и предлагает восстановить последний список, который видело
+- Пустой список больше не заменяет автобэкап
+- Применение изменений или пресета больше не отменяет автоотвязку, которая сработала, пока приложение было открыто
+- На KernelSU и APatch приложение замечает, что модуль Zygisk не установлен, и подсказывает, что поставить, а не предлагает перезапустить Play Store
+
 ## 1.14
 
 ### English

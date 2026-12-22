@@ -100,6 +100,8 @@ internal sealed interface LoadState {
     data class Failed(@StringRes val messageRes: Int = 0, val message: String = "") : LoadState
     /** The module's detach binary is missing; [pendingReboot] when it's installed but not active yet. */
     data class NoModule(val pendingReboot: Boolean) : LoadState
+    /** The module couldn't read its list; [lastKnown] is what the app last saw in it. */
+    data class ListUnreadable(val error: String, val lastKnown: List<String>) : LoadState
     data class Loaded(
         val apps: List<DetachedApp>,
         val module: ModuleStatus,
@@ -188,13 +190,9 @@ internal fun loadApps(context: Context, packageManager: PackageManager, userMana
     }.toMutableList()
     addOtherProfileApps(packageManager, userManager, apps)
     val list = runShell("$DETACH_BIN list")
-    val alDetach: List<String> = if (list.ok) {
-        list.out.splitn()
-    } else {
-        // corrupted detach.bin
-        runShell("$DETACH_BIN reset")
-        listOf()
-    }
+    // a corrupted detach.bin, or the module's CLI failed: the user decides what happens to the list
+    if (!list.ok) return LoadState.ListUnreadable(list.err.trim(), DetachList.lastKnown(context))
+    val alDetach = list.out.splitn()
     DetachList.noticeOutsideChanges(context, alDetach)
     for (d in alDetach) {
         if (apps.none { it.packageName == d }) {
