@@ -11,6 +11,8 @@
         <item quantity="other">Аднавіць %d праграмы</item>
     </plurals>
     <string name="list_start_empty">Пачаць з пустога спіса</string>
+    <string name="list_start_empty_title">Сцерці спіс?</string>
+    <string name="list_start_empty_text">Спіс модуля і копія, якую памятае праграма, будуць сцёрты. Файл аўтабэкапу застанецца.</string>
     <string name="module_zygisk_missing_title">Zygisk не ўсталяваны</string>
     <string name="module_zygisk_missing_text">У KernelSU і APatch няма ўласнага Zygisk. Усталюйце модуль, які яго дадае, напрыклад ReZygisk або Zygisk Next, і перазагрузіцеся, інакш модуль не зможа хаваць абнаўленні ад Play Store.</string>
     <string name="module_action_install">Усталяваць модуль</string>

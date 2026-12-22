@@ -9,6 +9,8 @@
         <item quantity="other">%d Apps wiederherstellen</item>
     </plurals>
     <string name="list_start_empty">Mit leerer Liste beginnen</string>
+    <string name="list_start_empty_title">Liste löschen?</string>
+    <string name="list_start_empty_text">Die Liste des Moduls und die Kopie, die sich die App gemerkt hat, werden gelöscht. Die Datei der automatischen Sicherung bleibt.</string>
     <string name="module_zygisk_missing_title">Zygisk ist nicht installiert</string>
     <string name="module_zygisk_missing_text">KernelSU und APatch haben kein eigenes Zygisk. Installiere ein Modul, das es bereitstellt, etwa ReZygisk oder Zygisk Next, und starte neu, sonst kann das Modul Updates nicht vor Play Store verbergen.</string>
     <string name="module_action_install">Modul installieren</string>

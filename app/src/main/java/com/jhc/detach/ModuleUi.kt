@@ -37,6 +37,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -251,6 +255,20 @@ fun ListUnreadableScreen(
     onStartEmpty: () -> Unit,
     onRetry: () -> Unit,
 ) {
+    var confirmEmpty by rememberSaveable { mutableStateOf(false) }
+    if (confirmEmpty) ScaledAlertDialog(
+        onDismissRequest = { confirmEmpty = false },
+        title = { Text(stringResource(R.string.list_start_empty_title)) },
+        text = { Text(stringResource(R.string.list_start_empty_text)) },
+        confirmButton = {
+            TextButton(onClick = { confirmEmpty = false; onStartEmpty() }) {
+                Text(stringResource(R.string.list_start_empty))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { confirmEmpty = false }) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -292,7 +310,7 @@ fun ListUnreadableScreen(
                 Text(pluralStringResource(R.plurals.list_restore_known, lastKnown, lastKnown))
             }
             OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.module_action_retry)) }
-            TextButton(onClick = onStartEmpty) { Text(stringResource(R.string.list_start_empty)) }
+            TextButton(onClick = { confirmEmpty = true }) { Text(stringResource(R.string.list_start_empty)) }
         }
     }
 }

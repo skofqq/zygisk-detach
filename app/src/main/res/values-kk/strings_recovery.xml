@@ -9,6 +9,8 @@
         <item quantity="other">%d қолданбаны қалпына келтіру</item>
     </plurals>
     <string name="list_start_empty">Бос тізімнен бастау</string>
+    <string name="list_start_empty_title">Тізімді өшіру керек пе?</string>
+    <string name="list_start_empty_text">Модуль тізімі мен қолданба есте сақтаған көшірме өшіріледі. Автосақтау файлы қалады.</string>
     <string name="module_zygisk_missing_title">Zygisk орнатылмаған</string>
     <string name="module_zygisk_missing_text">KernelSU мен APatch-та өз Zygisk-і жоқ. Оны қосатын модульді, мысалы ReZygisk немесе Zygisk Next, орнатып, құрылғыны қайта іске қосыңыз, әйтпесе модуль жаңартуларды Play Store-дан жасыра алмайды.</string>
     <string name="module_action_install">Модульді орнату</string>
