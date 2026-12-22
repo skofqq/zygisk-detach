@@ -18,18 +18,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -37,21 +34,17 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -71,6 +64,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -79,8 +73,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jhc.detach.ui.theme.GlassStyle
 import com.jhc.detach.ui.theme.GlassSurface
-import com.jhc.detach.ui.theme.SheetBlurBehind
-import com.jhc.detach.ui.theme.glassSheetContainerColor
 
 /** Which apps the list shows, switched right under its title. */
 internal enum class AppSource(@StringRes val label: Int) {
@@ -96,20 +88,14 @@ internal enum class AppSource(@StringRes val label: Int) {
 }
 
 /**
- * Extra filters, picked in the filter sheet. Filters combine with AND, so filters of the same
- * group would always give an empty list: picking one drops the other ones of its group.
+ * Extra filters behind the button next to the search; they add up. Detached apps need none, they
+ * are always the first group of the list.
  */
-internal enum class AppFilter(
-    @StringRes val label: Int,
-    val group: Int,
-    val matches: (DetachedApp) -> Boolean,
-) {
-    DETACHED(R.string.filter_detached, 0, { it.detached }),
-    NOT_DETACHED(R.string.filter_not_detached, 0, { !it.detached }),
-    UPDATED_SYSTEM(R.string.filter_updated_system, 1, { it.updatedSystem }),
-    NOT_INSTALLED(R.string.filter_not_installed, 1, { !it.installed }),
-    WORK_PROFILE(R.string.filter_work_profile, 1, { it.otherProfile }),
-    NOT_FROM_PLAY(R.string.filter_not_from_play, 1, { it.fromElsewhere }),
+internal enum class AppFilter(@StringRes val label: Int, val matches: (DetachedApp) -> Boolean) {
+    NOT_FROM_PLAY(R.string.filter_not_from_play, { it.fromElsewhere }),
+    NOT_DETACHED(R.string.filter_not_detached, { !it.detached }),
+    /** Only offered when there is another profile on the device. */
+    WORK_PROFILE(R.string.filter_work_profile, { it.otherProfile }),
 }
 
 /** What the list is narrowed to; kept above the tabs so Home can open the list already filtered. */
@@ -117,14 +103,12 @@ internal class AppListState {
     var source by mutableStateOf(AppSource.ALL)
     var filters by mutableStateOf(emptySet<AppFilter>())
     var query by mutableStateOf("")
-    var filterSheet by mutableStateOf(false)
 
     fun toggle(filter: AppFilter) {
-        filters = if (filter in filters) filters - filter
-        else filters.filterTo(HashSet()) { it.group != filter.group } + filter
+        filters = if (filter in filters) filters - filter else filters + filter
     }
 
-    /** Shows exactly these filters over all apps. */
+    /** Shows all apps with exactly these filters. */
     fun show(vararg only: AppFilter) {
         query = ""
         source = AppSource.ALL
@@ -153,7 +137,7 @@ internal fun AppsScreen(
     val source = if (search.isNotEmpty()) AppSource.ALL else list.source
     val filters = list.filters
 
-    // Worked out again only when an input changes (or a switch, with the Detached filter on), not
+    // Worked out again only when an input changes (or a switch, with the Not detached filter on), not
     // on every recomposition of the list: it goes through every installed app.
     // Detached apps always go first, as their own group. Grouping follows the applied state so
     // rows don't jump around while switches are being flipped.
@@ -237,8 +221,6 @@ internal fun AppsScreen(
         appGroup(R.string.group_detached, detachedGroup, icons, onToggle, onLongClick)
         appGroup(if (detachedGroup.isEmpty()) 0 else R.string.group_other, otherGroup, icons, onToggle, onLongClick)
     }
-
-    if (list.filterSheet) FilterSheet(filters, list::toggle) { list.filterSheet = false }
 }
 
 private fun LazyListScope.appGroup(
@@ -337,56 +319,6 @@ private fun AppRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FilterSheet(selected: Set<AppFilter>, onToggle: (AppFilter) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = glassSheetContainerColor(),
-    ) {
-        SheetBlurBehind()
-        Column(
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
-        ) {
-            Text(stringResource(R.string.action_filter), style = MaterialTheme.typography.headlineMedium)
-            listOf(R.string.filter_group_state, R.string.filter_group_type).forEachIndexed { group, title ->
-                Text(
-                    stringResource(title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppFilter.entries.filter { it.group == group }.forEach { filter ->
-                        val active = filter in selected
-                        FilterChip(
-                            selected = active,
-                            onClick = { onToggle(filter) },
-                            label = { Text(stringResource(filter.label)) },
-                            leadingIcon = if (active) {
-                                { Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                            } else null,
-                            shape = CircleShape,
-                        )
-                    }
-                }
-            }
-            Button(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 20.dp)
-            ) {
-                Text(stringResource(R.string.update_done), modifier = Modifier.padding(vertical = 6.dp))
-            }
-        }
-    }
-}
-
 internal val SEARCH_ROW_HEIGHT = 56.dp
 
 /**
@@ -396,6 +328,8 @@ internal val SEARCH_ROW_HEIGHT = 56.dp
 @Composable
 internal fun AppsSearchRow(
     list: AppListState,
+    /** Whether any app lives in another profile. */
+    workProfile: Boolean,
     /** Read only here, so flipping a switch recomposes the row and not the whole screen. */
     pendingChanges: () -> Int,
     onDetach: () -> Unit,
@@ -451,8 +385,9 @@ internal fun AppsSearchRow(
             )
         }
         val filtered = list.filters.isNotEmpty()
+        var menu by remember { mutableStateOf(false) }
         GlassSurface(
-            onClick = { focusManager.clearFocus(); list.filterSheet = true },
+            onClick = { focusManager.clearFocus(); menu = true },
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = if (filtered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -474,6 +409,20 @@ internal fun AppsSearchRow(
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primary)
                 )
+                ScaledDropdownMenu(menu, onDismissRequest = { menu = false }) {
+                    AppFilter.entries.forEach { filter ->
+                        val active = filter in list.filters
+                        if (filter == AppFilter.WORK_PROFILE && !workProfile && !active) return@forEach
+                        DropdownMenuItem(
+                            text = { Text(stringResource(filter.label)) },
+                            trailingIcon = if (active) {
+                                { Icon(Icons.Filled.Check, contentDescription = null) }
+                            } else null,
+                            onClick = { menu = false; list.toggle(filter) },
+                            modifier = Modifier.semantics { selected = active },
+                        )
+                    }
+                }
             }
         }
         // only offered when there is something to apply

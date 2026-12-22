@@ -341,7 +341,7 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
                         onNoticeDismiss = onNoticeDismiss,
                         onReload = { reloadKey++ },
                         onRestartStore = ::restartStore,
-                        onOpenDetached = { list.show(AppFilter.DETACHED); open(Tab.APPS) },
+                        onOpenDetached = { list.show(); open(Tab.APPS) },
                         onOpenExposed = { list.show(AppFilter.NOT_FROM_PLAY, AppFilter.NOT_DETACHED); open(Tab.APPS) },
                         onOpenHistory = { showHistory = true },
                     )
@@ -400,6 +400,7 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
                         {
                             AppsSearchRow(
                                 list,
+                                workProfile = remember(apps) { apps.any { it.otherProfile } },
                                 pendingChanges = { apps.count { it.detached != (it.packageName in applied) } },
                                 onDetach = applyChanges,
                             )

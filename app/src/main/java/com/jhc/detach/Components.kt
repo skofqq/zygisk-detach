@@ -48,6 +48,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -82,6 +83,7 @@ import androidx.compose.ui.unit.dp
 import com.jhc.detach.ui.theme.GlassSurface
 import com.jhc.detach.ui.theme.GlassTopBar
 import com.jhc.detach.ui.theme.ProvideGlassBackdrop
+import com.jhc.detach.ui.theme.UiScaled
 import com.jhc.detach.ui.theme.glassSource
 import com.jhc.detach.ui.theme.rememberGlassBackdrop
 import kotlinx.coroutines.launch
@@ -445,6 +447,37 @@ internal fun SegmentedPill(labels: List<String>, selected: Int, onSelect: (Int) 
     }
 }
 
+/** [AlertDialog] that follows the interface scale. */
+@Composable
+internal fun ScaledAlertDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissButton: (@Composable () -> Unit)? = null,
+    icon: (@Composable () -> Unit)? = null,
+    title: (@Composable () -> Unit)? = null,
+    text: (@Composable () -> Unit)? = null,
+) = AlertDialog(
+    onDismissRequest = onDismissRequest,
+    confirmButton = { UiScaled(confirmButton) },
+    modifier = modifier,
+    dismissButton = dismissButton?.let { { UiScaled(it) } },
+    icon = icon?.let { { UiScaled(it) } },
+    title = title?.let { { UiScaled(it) } },
+    text = text?.let { { UiScaled(it) } },
+)
+
+/** [DropdownMenu] that follows the interface scale. */
+@Composable
+internal fun ScaledDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) = DropdownMenu(expanded, onDismissRequest, shape = RoundedCornerShape(20.dp)) {
+    val column = this
+    UiScaled { column.content() }
+}
+
 /** A list of options in a window, the current one highlighted; picking one closes it. */
 @Composable
 internal fun ChoiceDialog(
@@ -456,7 +489,7 @@ internal fun ChoiceDialog(
     /** An emoji before each option, such as a flag. */
     symbols: List<String>? = null,
 ) {
-    AlertDialog(
+    ScaledAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

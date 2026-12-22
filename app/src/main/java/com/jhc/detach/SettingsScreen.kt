@@ -7,6 +7,13 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.core.app.NotificationManagerCompat
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -41,6 +48,9 @@ import androidx.compose.ui.text.style.TextAlign
 import com.jhc.detach.ui.theme.AppTheme
 import com.jhc.detach.ui.theme.GlassBlurSupported
 import com.jhc.detach.ui.theme.ThemeMode
+import com.jhc.detach.ui.theme.UI_SCALES
+import com.jhc.detach.ui.theme.UI_SCALE_STEP
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -296,7 +306,7 @@ internal fun SettingsScreen(
     }
 
     PinnedPage(stringResource(R.string.settings), stringResource(R.string.settings_subtitle)) {
-        settingsCard(R.string.settings_appearance, R.string.settings_appearance_hint, appearance)
+        settingsCard(R.string.settings_appearance, R.string.settings_appearance_hint, appearance) { ScaleRow() }
         settingsCard(R.string.auto_group, R.string.auto_group_hint, automation)
         settingsCard(R.string.backup_group, R.string.backup_group_hint, backup)
         settingsCard(R.string.settings_updates, R.string.settings_updates_hint, updates)
@@ -340,7 +350,13 @@ internal fun SettingsScreen(
     }
 }
 
-private fun LazyListScope.settingsCard(@StringRes title: Int, @StringRes hint: Int, items: List<SettingsItem>) {
+private fun LazyListScope.settingsCard(
+    @StringRes title: Int,
+    @StringRes hint: Int,
+    items: List<SettingsItem>,
+    /** One more row after [items], with a control of its own. */
+    last: (@Composable () -> Unit)? = null,
+) {
     item(key = title) {
         SectionCard(stringResource(title), subtitle = stringResource(hint)) {
             items.forEachIndexed { index, item ->
@@ -350,11 +366,48 @@ private fun LazyListScope.settingsCard(@StringRes title: Int, @StringRes hint: I
                     leading = { IconTile(item.icon) },
                     onClick = item.onClick,
                     checked = item.checked,
-                    divider = index < items.lastIndex,
+                    divider = index < items.lastIndex || last != null,
                 ) {
                     item.progress?.let { progress -> UpdateProgress(progress) }
                 }
             }
+            last?.invoke()
+        }
+    }
+}
+
+/** Slider for the interface scale. It applies on release: the slider itself would move under the finger. */
+@Composable
+private fun ScaleRow() {
+    val name = stringResource(R.string.settings_scale)
+    var percent by remember(AppTheme.uiScale) { mutableIntStateOf(AppTheme.uiScale) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+    ) {
+        IconTile(ImageVector.vectorResource(R.drawable.ic_scale))
+        Column(Modifier.padding(start = 14.dp)) {
+            Row {
+                Text(
+                    name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    "$percent%",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Slider(
+                value = percent.toFloat(),
+                onValueChange = { percent = (it / UI_SCALE_STEP).roundToInt() * UI_SCALE_STEP },
+                onValueChangeFinished = { AppTheme.updateUiScale(percent) },
+                valueRange = UI_SCALES.first.toFloat()..UI_SCALES.last.toFloat(),
+                steps = (UI_SCALES.last - UI_SCALES.first) / UI_SCALE_STEP - 1,
+                modifier = Modifier.semantics { contentDescription = name },
+            )
         }
     }
 }

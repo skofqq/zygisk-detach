@@ -3,10 +3,7 @@
     <string name="section_all">Барлығы</string>
     <string name="section_user">Менікі</string>
     <string name="section_system">Жүйелік</string>
-    <string name="filter_detached">Ажыратылған</string>
     <string name="filter_not_detached">Ажыратылмаған</string>
-    <string name="filter_updated_system">Жаңартылған жүйелік</string>
-    <string name="filter_not_installed">Орнатылмаған</string>
     <string name="error_no_root">Root рұқсаты қажет</string>
     <string name="error_no_module">zygisk-detach модулі орнатылмаған</string>
     <string name="not_installed">орнатылмаған · %1$s</string>

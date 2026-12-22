@@ -93,6 +93,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.graphics.drawable.toBitmap
 import com.jhc.detach.ui.theme.AppTheme
 import com.jhc.detach.ui.theme.SheetBlurBehind
+import com.jhc.detach.ui.theme.UiScaled
 import java.util.Locale
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -546,61 +547,63 @@ fun ExpressiveDialogFrame(
             usePlatformDefaultWidth = false,
         ),
     ) {
-        val frosted = frostedDialogs()
-        if (frosted) {
-            SheetBlurBehind()
-            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-            DisposableEffect(window) {
-                window?.setDimAmount(0.2f)
-                onDispose { }
+        UiScaled {
+            val frosted = frostedDialogs()
+            if (frosted) {
+                SheetBlurBehind()
+                val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+                DisposableEffect(window) {
+                    window?.setDimAmount(0.2f)
+                    onDispose { }
+                }
             }
-        }
-        val appear = remember { Animatable(0f) }
-        LaunchedEffect(Unit) { appear.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 420f)) }
-        val shape = RoundedCornerShape(32.dp)
-        val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-        // the window fills the screen and centres the card itself, so a taller card grows in place
-        Box(
-            Modifier
-                .fillMaxSize()
-                .clickable(remember { MutableInteractionSource() }, indication = null) { if (dismissable) onDismiss() },
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(
+            val appear = remember { Animatable(0f) }
+            LaunchedEffect(Unit) { appear.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 420f)) }
+            val shape = RoundedCornerShape(32.dp)
+            val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+            // the window fills the screen and centres the card itself, so a taller card grows in place
+            Box(
                 Modifier
-                    .clickable(remember { MutableInteractionSource() }, indication = null) {}
-                    .padding(horizontal = 28.dp)
-                    .widthIn(max = 440.dp)
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        val v = appear.value
-                        scaleX = 0.85f + 0.15f * v
-                        scaleY = 0.85f + 0.15f * v
-                        alpha = v.coerceIn(0f, 1f)
-                    }
-                    .clip(shape)
-                    .then(
-                        if (frosted) Modifier
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.78f))
-                            .border(
-                                1.dp,
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color.White.copy(alpha = if (dark) 0.22f else 0.7f),
-                                        Color.White.copy(alpha = 0.06f)
-                                    )
-                                ),
-                                shape
-                            )
-                        else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    )
-                    .animateContentSize(spring(dampingRatio = 0.85f, stiffness = 380f))
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .fillMaxSize()
+                    .clickable(remember { MutableInteractionSource() }, indication = null) { if (dismissable) onDismiss() },
+                contentAlignment = Alignment.Center,
             ) {
-                // a Dialog has no Surface, so text would fall back to black in the dark theme
-                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                    content()
+                Column(
+                    Modifier
+                        .clickable(remember { MutableInteractionSource() }, indication = null) {}
+                        .padding(horizontal = 28.dp)
+                        .widthIn(max = 440.dp)
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            val v = appear.value
+                            scaleX = 0.85f + 0.15f * v
+                            scaleY = 0.85f + 0.15f * v
+                            alpha = v.coerceIn(0f, 1f)
+                        }
+                        .clip(shape)
+                        .then(
+                            if (frosted) Modifier
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.78f))
+                                .border(
+                                    1.dp,
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color.White.copy(alpha = if (dark) 0.22f else 0.7f),
+                                            Color.White.copy(alpha = 0.06f)
+                                        )
+                                    ),
+                                    shape
+                                )
+                            else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        )
+                        .animateContentSize(spring(dampingRatio = 0.85f, stiffness = 380f))
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    // a Dialog has no Surface, so text would fall back to black in the dark theme
+                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                        content()
+                    }
                 }
             }
         }

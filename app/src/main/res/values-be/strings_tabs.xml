@@ -5,8 +5,6 @@
     <string name="tab_apps">Праграмы</string>
     <string name="action_filter">Фільтры</string>
     <string name="action_apply">Прымяніць змены</string>
-    <string name="filter_group_state">Стан</string>
-    <string name="filter_group_type">Тып праграмы</string>
     <string name="apps_summary">Усяго: %1$d • адвязана: %2$d</string>
     <string name="home_subtitle">Стан модуля і апошнія змены</string>
     <string name="home_status">Стан модуля</string>
@@ -25,7 +23,8 @@
     <string name="home_recent">Апошнія змены</string>
     <string name="settings_subtitle">Параметры праграмы</string>
     <string name="settings_language">Мова</string>
-    <string name="settings_appearance_hint">Тэма, мова і шкло</string>
+    <string name="settings_scale">Маштаб інтэрфейсу</string>
+    <string name="settings_appearance_hint">Тэма, мова, маштаб і шкло</string>
     <string name="auto_group_hint">Новыя праграмы не з Play Store</string>
     <string name="backup_group_hint">Экспарт, імпарт і гісторыя</string>
     <string name="settings_updates_hint">Новыя версіі праграмы</string>

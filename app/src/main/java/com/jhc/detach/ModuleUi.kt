@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -223,7 +222,7 @@ fun NoModuleScreen(
 
 @Composable
 fun RebootDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    ScaledAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.module_reboot_confirm_title)) },
         text = { Text(stringResource(R.string.module_reboot_confirm_text)) },

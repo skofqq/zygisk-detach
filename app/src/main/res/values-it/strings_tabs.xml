@@ -5,8 +5,6 @@
     <string name="tab_apps">App</string>
     <string name="action_filter">Filtri</string>
     <string name="action_apply">Applica modifiche</string>
-    <string name="filter_group_state">Stato</string>
-    <string name="filter_group_type">Tipo di app</string>
     <string name="apps_summary">Totale: %1$d • scollegate: %2$d</string>
     <string name="home_subtitle">Stato del modulo e ultime modifiche</string>
     <string name="home_status">Stato del modulo</string>
@@ -25,7 +23,8 @@
     <string name="home_recent">Ultime modifiche</string>
     <string name="settings_subtitle">Preferenze dell\'app</string>
     <string name="settings_language">Lingua</string>
-    <string name="settings_appearance_hint">Tema, lingua e vetro</string>
+    <string name="settings_scale">Scala dell’interfaccia</string>
+    <string name="settings_appearance_hint">Tema, lingua, scala e vetro</string>
     <string name="auto_group_hint">Nuove app non da Play Store</string>
     <string name="backup_group_hint">Esporta, importa e cronologia</string>
     <string name="settings_updates_hint">Nuove versioni dell\'app</string>

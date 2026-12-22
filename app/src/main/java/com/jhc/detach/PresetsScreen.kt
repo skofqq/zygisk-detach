@@ -14,7 +14,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.ui.text.input.KeyboardType
@@ -63,7 +62,6 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -112,6 +110,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jhc.detach.ui.theme.SheetBlurBehind
+import com.jhc.detach.ui.theme.UiScaled
 import com.jhc.detach.ui.theme.glassSheetContainerColor
 import kotlinx.coroutines.launch
 
@@ -225,7 +224,7 @@ internal fun PresetsScreen(
             }
             Box {
                 HeaderAction(Icons.Filled.MoreVert, stringResource(R.string.action_more)) { menu = true }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                ScaledDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.presets_export)) },
                         leadingIcon = { Icon(painterResource(R.drawable.ic_upload), null) },
@@ -582,98 +581,100 @@ private fun PresetSheet(
         containerColor = glassSheetContainerColor(),
     ) {
         SheetBlurBehind()
-        Column(Modifier.navigationBarsPadding()) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 24.dp)
-            ) {
-                PresetBadge(preset, size = 56)
-                Column(
-                    Modifier
-                        .padding(start = 16.dp)
-                        .weight(1f)
+        UiScaled {
+            Column(Modifier.navigationBarsPadding()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 24.dp)
                 ) {
-                    Text(preset.title, style = MaterialTheme.typography.headlineSmall)
-                    preset.description?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    PresetBadge(preset, size = 56)
+                    Column(
+                        Modifier
+                            .padding(start = 16.dp)
+                            .weight(1f)
+                    ) {
+                        Text(preset.title, style = MaterialTheme.typography.headlineSmall)
+                        preset.description?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                ) {
+                    val custom = preset.custom
+                    if (custom != null) {
+                        AssistChip(
+                            onClick = { onEdit(custom) },
+                            label = { Text(stringResource(R.string.action_edit)) },
+                            leadingIcon = { Icon(Icons.Filled.Edit, null, Modifier.size(18.dp)) },
+                        )
+                        AssistChip(
+                            onClick = { onDelete(custom) },
+                            label = { Text(stringResource(R.string.action_delete)) },
+                            leadingIcon = { Icon(Icons.Filled.Delete, null, Modifier.size(18.dp)) },
+                        )
+                    } else {
+                        AssistChip(
+                            onClick = onCopy,
+                            label = { Text(stringResource(R.string.presets_copy)) },
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_copy), null, Modifier.size(18.dp)) },
                         )
                     }
                 }
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
-            ) {
-                val custom = preset.custom
-                if (custom != null) {
-                    AssistChip(
-                        onClick = { onEdit(custom) },
-                        label = { Text(stringResource(R.string.action_edit)) },
-                        leadingIcon = { Icon(Icons.Filled.Edit, null, Modifier.size(18.dp)) },
-                    )
-                    AssistChip(
-                        onClick = { onDelete(custom) },
-                        label = { Text(stringResource(R.string.action_delete)) },
-                        leadingIcon = { Icon(Icons.Filled.Delete, null, Modifier.size(18.dp)) },
-                    )
-                } else {
-                    AssistChip(
-                        onClick = onCopy,
-                        label = { Text(stringResource(R.string.presets_copy)) },
-                        leadingIcon = { Icon(painterResource(R.drawable.ic_copy), null, Modifier.size(18.dp)) },
-                    )
-                }
-            }
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .heightIn(max = 480.dp)
-            ) {
-                pickGroup(active, "active", byPackage, icons, markable, selected)
-                if (done.isNotEmpty()) {
-                    item(key = "detached-title") {
-                        Text(
-                            stringResource(R.string.presets_section_detached),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .animateItem()
-                                .padding(start = 12.dp, top = if (active.isEmpty()) 0.dp else 12.dp, bottom = 6.dp)
-                        )
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .heightIn(max = 480.dp)
+                ) {
+                    pickGroup(active, "active", byPackage, icons, markable, selected)
+                    if (done.isNotEmpty()) {
+                        item(key = "detached-title") {
+                            Text(
+                                stringResource(R.string.presets_section_detached),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .animateItem()
+                                    .padding(start = 12.dp, top = if (active.isEmpty()) 0.dp else 12.dp, bottom = 6.dp)
+                            )
+                        }
                     }
+                    pickGroup(done, "detached", byPackage, icons, markable, selected)
                 }
-                pickGroup(done, "detached", byPackage, icons, markable, selected)
-            }
-            Button(
-                onClick = { onDetach(selected.toList()) },
-                enabled = selected.isNotEmpty(),
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
-                    .height(56.dp)
-            ) {
-                val label = when {
-                    allDetached -> stringResource(R.string.presets_all_detached_short)
-                    markable.isEmpty() -> stringResource(R.string.presets_nothing_to_detach)
-                    else -> pluralStringResource(R.plurals.presets_detach, selected.size, selected.size)
-                }
-                // the count rolls like a counter when apps are picked or unpicked
-                val slide = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
-                AnimatedContent(
-                    targetState = label,
-                    transitionSpec = {
-                        (slideInVertically(slide) { it / 2 } + fadeIn()) togetherWith
-                                (slideOutVertically(slide) { -it / 2 } + fadeOut())
-                    },
-                    label = "detach-label",
-                ) { text ->
-                    Text(text, style = MaterialTheme.typography.titleMedium)
+                Button(
+                    onClick = { onDetach(selected.toList()) },
+                    enabled = selected.isNotEmpty(),
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 16.dp)
+                        .height(56.dp)
+                ) {
+                    val label = when {
+                        allDetached -> stringResource(R.string.presets_all_detached_short)
+                        markable.isEmpty() -> stringResource(R.string.presets_nothing_to_detach)
+                        else -> pluralStringResource(R.plurals.presets_detach, selected.size, selected.size)
+                    }
+                    // the count rolls like a counter when apps are picked or unpicked
+                    val slide = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
+                    AnimatedContent(
+                        targetState = label,
+                        transitionSpec = {
+                            (slideInVertically(slide) { it / 2 } + fadeIn()) togetherWith
+                                    (slideOutVertically(slide) { -it / 2 } + fadeOut())
+                        },
+                        label = "detach-label",
+                    ) { text ->
+                        Text(text, style = MaterialTheme.typography.titleMedium)
+                    }
                 }
             }
         }
@@ -1091,7 +1092,7 @@ private fun SubscriptionHeader(
                     IconButton(onClick = { menu = true }) {
                         Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
                     }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    ScaledDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.subscriptions_open)) },
                             leadingIcon = { Icon(painterResource(R.drawable.ic_link), null) },
@@ -1135,7 +1136,7 @@ private fun AddSubscriptionDialog(onDismiss: () -> Unit, onAdded: (Subscription)
             busy = false
         }
     }
-    AlertDialog(
+    ScaledAlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         icon = { Icon(painterResource(R.drawable.ic_link), contentDescription = null) },
         title = { Text(stringResource(R.string.subscriptions_add_title)) },

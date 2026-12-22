@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -115,7 +114,7 @@ fun HistoryScreen(onBack: () -> Unit) {
     fun label(pkg: String) = labels.getOrPut(pkg) { context.appLabel(pkg) }
 
     if (confirmClear) {
-        AlertDialog(
+        ScaledAlertDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text(stringResource(R.string.history_clear_title)) },
             confirmButton = {

@@ -3,10 +3,7 @@
     <string name="section_all">Усе</string>
     <string name="section_user">Мае</string>
     <string name="section_system">Сістэмныя</string>
-    <string name="filter_detached">Адвязаныя</string>
     <string name="filter_not_detached">Не адвязаныя</string>
-    <string name="filter_updated_system">Абноўленыя сістэмныя</string>
-    <string name="filter_not_installed">Не ўсталяваныя</string>
     <string name="error_no_root">Патрэбны root-доступ</string>
     <string name="error_no_module">Модуль zygisk-detach не ўсталяваны</string>
     <string name="not_installed">не ўсталявана · %1$s</string>

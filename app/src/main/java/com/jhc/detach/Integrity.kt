@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -93,7 +92,7 @@ internal object Integrity {
 @Composable
 internal fun IntegrityDialog(label: String, onConfirm: (mute: Boolean) -> Unit, onDismiss: () -> Unit) {
     var mute by remember { mutableStateOf(false) }
-    AlertDialog(
+    ScaledAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Filled.Warning, contentDescription = null) },
         title = { Text(stringResource(R.string.integrity_title, label)) },

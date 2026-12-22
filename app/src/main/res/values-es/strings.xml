@@ -3,10 +3,7 @@
     <string name="section_all">Todas</string>
     <string name="section_user">Mías</string>
     <string name="section_system">Sistema</string>
-    <string name="filter_detached">Desvinculadas</string>
     <string name="filter_not_detached">No desvinculadas</string>
-    <string name="filter_updated_system">Sistema actualizadas</string>
-    <string name="filter_not_installed">No instaladas</string>
     <string name="error_no_root">Se requiere acceso root</string>
     <string name="error_no_module">El módulo zygisk-detach no está instalado</string>
     <string name="not_installed">no instalada · %1$s</string>

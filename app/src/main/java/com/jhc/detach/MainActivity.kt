@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.jhc.detach.ui.theme.AppTheme
+import com.jhc.detach.ui.theme.UiScaled
 import com.jhc.detach.ui.theme.ZygiskdetachTheme
 import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.launch
@@ -41,7 +42,6 @@ class DetachedApp(
     detached: Boolean = false,
     val installed: Boolean = true,
     val system: Boolean = false,
-    val updatedSystem: Boolean = false,
     /** Installed only in another profile (work, private space): its icon, already badged. */
     val profileIcon: ImageBitmap? = null,
     /** A user app of this profile installed by something other than Play Store (or Aurora, a Play client). */
@@ -175,7 +175,6 @@ internal fun loadApps(context: Context, packageManager: PackageManager, userMana
                 it.packageName,
                 packageManager.getApplicationLabel(info).toString(),
                 system = system,
-                updatedSystem = info.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0,
                 fromElsewhere = !system && it.packageName != context.packageName &&
                         installer !in AutoDetach.PLAY_BUILDS,
                 storeName = installer?.takeIf { it != PLAY_STORE }?.let { AutoDetach.KNOWN_STORES[it] },
@@ -255,9 +254,10 @@ class MainActivity : ComponentActivity() {
                 )
             }
             ZygiskdetachTheme(darkTheme = dark) {
-                val iconPx = with(LocalDensity.current) { 40.dp.roundToPx() }
+                // rows draw them at 40dp, up to 48 with the interface scale at its largest
+                val iconPx = with(LocalDensity.current) { 48.dp.roundToPx() }
                 val icons = remember { AppIcons(packageManager, uninstalledIcon, iconPx) }
-                MainScreen(packageManager, icons, version)
+                UiScaled { MainScreen(packageManager, icons, version) }
                 // the update window, from the launch check or from settings
                 LaunchedEffect(Unit) { UpdatePrompt.checkAtLaunch(version) }
                 val offered = Updater.offered

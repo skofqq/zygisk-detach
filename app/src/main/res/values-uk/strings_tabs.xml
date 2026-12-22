@@ -5,8 +5,6 @@
     <string name="tab_apps">Застосунки</string>
     <string name="action_filter">Фільтри</string>
     <string name="action_apply">Застосувати зміни</string>
-    <string name="filter_group_state">Стан</string>
-    <string name="filter_group_type">Тип застосунку</string>
     <string name="apps_summary">Усього: %1$d • відв’язано: %2$d</string>
     <string name="home_subtitle">Стан модуля й останні зміни</string>
     <string name="home_status">Стан модуля</string>
@@ -25,7 +23,8 @@
     <string name="home_recent">Останні зміни</string>
     <string name="settings_subtitle">Параметри застосунку</string>
     <string name="settings_language">Мова</string>
-    <string name="settings_appearance_hint">Тема, мова та скло</string>
+    <string name="settings_scale">Масштаб інтерфейсу</string>
+    <string name="settings_appearance_hint">Тема, мова, масштаб та скло</string>
     <string name="auto_group_hint">Нові застосунки не з Play Store</string>
     <string name="backup_group_hint">Експорт, імпорт та історія</string>
     <string name="settings_updates_hint">Нові версії застосунку</string>

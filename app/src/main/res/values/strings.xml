@@ -5,10 +5,7 @@
     <string name="section_all">All</string>
     <string name="section_user">User</string>
     <string name="section_system">System</string>
-    <string name="filter_detached">Detached</string>
     <string name="filter_not_detached">Not detached</string>
-    <string name="filter_updated_system">Updated system</string>
-    <string name="filter_not_installed">Not installed</string>
     <string name="error_no_root">Root access is required</string>
     <string name="error_no_module">The zygisk-detach module is not installed</string>
     <string name="not_installed">not installed · %1$s</string>
