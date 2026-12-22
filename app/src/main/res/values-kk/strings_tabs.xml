@@ -19,6 +19,7 @@
     <string name="home_hook_ok">ОК</string>
     <string name="home_hook_error">Қате</string>
     <string name="home_check">Тексеру</string>
+    <string name="home_restart_store">Play-ді қайта қосу</string>
     <string name="home_detached_hint">Play Store оларды жаңартпайды</string>
     <string name="home_exposed_hint">Әлі ажыратылмаған</string>
     <string name="home_recent">Соңғы өзгерістер</string>

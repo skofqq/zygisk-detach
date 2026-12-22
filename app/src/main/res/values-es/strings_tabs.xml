@@ -19,6 +19,7 @@
     <string name="home_hook_ok">OK</string>
     <string name="home_hook_error">Error</string>
     <string name="home_check">Comprobar</string>
+    <string name="home_restart_store">Reiniciar Play Store</string>
     <string name="home_detached_hint">Play Store no las actualiza</string>
     <string name="home_exposed_hint">Aún sin desvincular</string>
     <string name="home_recent">Últimos cambios</string>

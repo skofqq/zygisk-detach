@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +36,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jhc.detach.ui.theme.StatusColors
 
 /** How many of the newest history entries Home shows. */
@@ -192,13 +195,12 @@ private fun StatusCard(
         )
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .padding(start = 18.dp, end = 18.dp, top = 14.dp)
-                .height(IntrinsicSize.Min)
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp)
         ) {
-            TonalAction(stringResource(R.string.home_check), MaterialTheme.colorScheme.primary, onCheck, Modifier.weight(1f))
+            // the short label takes what it needs, the long one gets all the rest
+            TonalAction(stringResource(R.string.home_check), MaterialTheme.colorScheme.primary, onCheck)
             TonalAction(
-                stringResource(R.string.hook_action_restart), StatusColors.warning, onRestartStore, Modifier.weight(1.4f)
+                stringResource(R.string.home_restart_store), StatusColors.warning, onRestartStore, Modifier.weight(1f)
             )
         }
     }
@@ -221,19 +223,27 @@ private fun Fact(name: String, value: String) {
     }
 }
 
-/** Wide button in a soft shade of its own text color. */
+/** Button in a soft shade of its own text color. The label stays on one line and shrinks if it has to. */
 @Composable
 private fun TonalAction(text: String, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .fillMaxHeight()
+            .heightIn(min = 50.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(color.copy(alpha = 0.14f))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 13.dp)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
     ) {
-        Text(text, style = MaterialTheme.typography.titleMedium, color = color, textAlign = TextAlign.Center)
+        val style = MaterialTheme.typography.titleMedium
+        Text(
+            text,
+            style = style,
+            color = color,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize),
+        )
     }
 }
 

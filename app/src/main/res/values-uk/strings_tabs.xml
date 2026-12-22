@@ -19,6 +19,7 @@
     <string name="home_hook_ok">ОК</string>
     <string name="home_hook_error">Помилка</string>
     <string name="home_check">Перевірити</string>
+    <string name="home_restart_store">Перезапустити Play</string>
     <string name="home_detached_hint">Play Store їх не оновлює</string>
     <string name="home_exposed_hint">Ще не відв’язані</string>
     <string name="home_recent">Останні зміни</string>
