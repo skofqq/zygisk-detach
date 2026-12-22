@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
-<!-- A list the module can't read, and root managers without Zygisk -->
+<!-- A list the module can't read, and installing our module -->
 <resources>
     <string name="error_list_unreadable">Не удалось прочитать список</string>
     <string name="list_unreadable_text">Список модуля повреждён или модуль не ответил. Ничего не стёрто: восстановите последний список, который видело приложение, или проверьте ещё раз.</string>
@@ -13,4 +13,8 @@
     <string name="list_start_empty">Начать с пустого списка</string>
     <string name="module_zygisk_missing_title">Zygisk не установлен</string>
     <string name="module_zygisk_missing_text">В KernelSU и APatch нет своего Zygisk. Установите модуль, который его добавляет, например ReZygisk или Zygisk Next, и перезагрузитесь, иначе модуль не сможет скрывать обновления от Play Store.</string>
+    <string name="module_action_install">Установить модуль</string>
+    <string name="module_installing">Модуль устанавливается…</string>
+    <string name="module_switch_title">Есть модуль получше</string>
+    <string name="module_switch_text">У вас оригинальный модуль от j-hc (%1$s). Наш (%2$s) работает и с ReZygisk 1.0.0, подтверждает, что хук действительно работает, и сразу отвязывает новые приложения. Список сохранится, понадобится перезагрузка.</string>
 </resources>

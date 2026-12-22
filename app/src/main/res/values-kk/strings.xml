@@ -74,7 +74,6 @@
     <string name="module_action_keep">Модульді қалдыру</string>
     <string name="module_action_releases">Релиздерді ашу</string>
     <string name="module_action_later">Кейінірек</string>
-    <string name="module_action_download">Модульді жүктеу</string>
     <string name="module_action_retry">Қайта тексеру</string>
     <string name="module_reboot_confirm_title">Қазір қайта іске қосу керек пе?</string>
     <string name="module_reboot_confirm_text">Құрылғы бірден қайта іске қосылады. Басқа қолданбалардағы ашық деректерді алдымен сақтаңыз.</string>
@@ -116,7 +115,7 @@
     <string name="settings_releases_summary">Өзгерістер тізімі және APK</string>
     <string name="settings_source_summary">GitHub-тағы skofqq/zygisk-detach</string>
     <string name="settings_module">zygisk-detach модулі</string>
-    <string name="settings_module_summary">j-hc әзірлеген: ажыратылған қолданбаларды Play Store-дан жасырады</string>
+    <string name="settings_module_summary">Ажыратылған қолданбаларды Play Store-дан жасырады. j-hc жасаған zygisk-detach негізінде</string>
     <string name="settings_original">Түпнұсқа қолданба</string>
     <string name="settings_original_summary">Бұл қолданба негізделген j-hc/zygisk-detach-app</string>
     <string name="settings_license">Apache 2.0 лицензиясы. j-hc әзірлеген zygisk-detach-app негізінде.</string>

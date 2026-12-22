@@ -58,7 +58,10 @@ sealed class ModuleNotice(
     /** KernelSU or APatch without a module that provides Zygisk. */
     data object ZygiskMissing : ModuleNotice(R.string.module_zygisk_missing_title, 0, true)
     data class Outdated(val current: String, val latest: String) :
-        ModuleNotice(R.string.module_outdated_title, R.string.module_action_releases, false)
+        ModuleNotice(R.string.module_outdated_title, R.string.module_action_install, false)
+    /** The original module by j-hc is installed; ours takes its place and keeps the list. */
+    data class Switch(val current: String, val latest: String) :
+        ModuleNotice(R.string.module_switch_title, R.string.module_action_install, false)
     /** The module said in the log that hooking Play Store failed. */
     data class HookFailed(val error: String) :
         ModuleNotice(R.string.hook_failed_title, R.string.hook_action_restart, true)
@@ -71,7 +74,7 @@ sealed class ModuleNotice(
 
 private val ModuleNotice.slot: String
     get() = when (this) {
-        is ModuleNotice.Outdated -> "outdated"
+        is ModuleNotice.Outdated, is ModuleNotice.Switch -> "outdated"
         is ModuleNotice.HookFailed, ModuleNotice.HookMissing -> "hook"
         is ModuleNotice.Conflict -> "conflict"
         else -> "problem"
@@ -85,6 +88,7 @@ private fun ModuleNotice.text(): String = when (this) {
     ModuleNotice.ZygiskOff -> stringResource(R.string.module_zygisk_off_text)
     ModuleNotice.ZygiskMissing -> stringResource(R.string.module_zygisk_missing_text)
     is ModuleNotice.Outdated -> stringResource(R.string.module_outdated_text, latest, current)
+    is ModuleNotice.Switch -> stringResource(R.string.module_switch_text, current, latest)
     is ModuleNotice.HookFailed -> stringResource(R.string.hook_failed_text, error)
     ModuleNotice.HookMissing -> stringResource(R.string.hook_missing_text)
     is ModuleNotice.Conflict -> stringResource(R.string.module_conflict_text, modules.joinToString(", "))
@@ -143,7 +147,7 @@ private fun NoticeCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f)
                 )
-                if (notice is ModuleNotice.Outdated || notice is ModuleNotice.Conflict) {
+                if (notice is ModuleNotice.Outdated || notice is ModuleNotice.Switch || notice is ModuleNotice.Conflict) {
                     IconButton(onClick = { onDismiss(notice) }) {
                         Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.module_action_later))
                     }
@@ -177,7 +181,9 @@ private fun NoticeCard(
 fun NoModuleScreen(
     pendingReboot: Boolean,
     innerPadding: PaddingValues,
-    onDownload: () -> Unit,
+    installing: Boolean,
+    onInstall: () -> Unit,
+    onOpenReleases: () -> Unit,
     onReboot: () -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -213,12 +219,23 @@ fun NoModuleScreen(
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(24.dp))
-            Button(onClick = if (pendingReboot) onReboot else onDownload) {
-                Text(stringResource(if (pendingReboot) R.string.module_action_reboot else R.string.module_action_download))
+            Button(onClick = if (pendingReboot) onReboot else onInstall, enabled = !installing) {
+                Text(
+                    stringResource(
+                        when {
+                            pendingReboot -> R.string.module_action_reboot
+                            installing -> R.string.module_installing
+                            else -> R.string.module_action_install
+                        }
+                    )
+                )
             }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = onRetry) {
                 Text(stringResource(R.string.module_action_retry))
+            }
+            if (!pendingReboot) TextButton(onClick = onOpenReleases) {
+                Text(stringResource(R.string.module_action_releases))
             }
         }
     }

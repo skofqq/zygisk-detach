@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -153,13 +154,37 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
         if (conflicts.isNotEmpty()) add(ModuleNotice.Conflict(conflicts))
         if (latest != null && current != null && !module.updatePending &&
             latest != dismissedModule && isNewerVersion(latest, current)
-        ) add(ModuleNotice.Outdated(current.removePrefix("v"), latest))
+        ) {
+            if (module.own) add(ModuleNotice.Outdated(current.removePrefix("v"), latest))
+        }
+        if (latest != null && !module.own && !module.updatePending && latest != dismissedModule) {
+            add(ModuleNotice.Switch(current?.removePrefix("v").orEmpty(), latest))
+        }
     }
     fun restartStore() {
         scope.launch {
             withContext(Dispatchers.IO) { HookCheck.restartStore() }
             hook = null
             snackbarHostState.showSnackbar(resources.getString(R.string.hook_restarted))
+        }
+    }
+    var installingModule by remember { mutableStateOf(false) }
+    fun installModule() {
+        if (installingModule) return
+        installingModule = true
+        scope.launch {
+            // stays up until it is replaced, the download may take a while
+            val progress = launch {
+                snackbarHostState.showSnackbar(
+                    resources.getString(R.string.module_installing), duration = SnackbarDuration.Indefinite
+                )
+            }
+            val error = withContext(Dispatchers.IO) { ModuleRelease.install(context.applicationContext) }
+            progress.cancel()
+            installingModule = false
+            // the module now waits for a reboot, and the reload shows that
+            if (error == null) reloadKey++
+            else snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_error, error))
         }
     }
     val onNoticeAction: (ModuleNotice) -> Unit = { notice ->
@@ -173,12 +198,16 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
                 reloadKey++
             }
             ModuleNotice.ZygiskOff, ModuleNotice.ZygiskMissing, is ModuleNotice.Conflict -> {}
-            is ModuleNotice.Outdated -> context.openUri(MODULE_RELEASES)
+            is ModuleNotice.Outdated, is ModuleNotice.Switch -> installModule()
             is ModuleNotice.HookFailed, ModuleNotice.HookMissing -> restartStore()
         }
     }
     val onNoticeDismiss: (ModuleNotice) -> Unit = { notice ->
         if (notice is ModuleNotice.Outdated) {
+            ModuleRelease.dismiss(context, notice.latest)
+            dismissedModule = notice.latest
+        }
+        if (notice is ModuleNotice.Switch) {
             ModuleRelease.dismiss(context, notice.latest)
             dismissedModule = notice.latest
         }
@@ -242,7 +271,7 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
         if (state !is LoadState.Loaded) return@LaunchedEffect
         hook = withContext(Dispatchers.IO) {
             try {
-                HookCheck.check(listEmpty = applied.isEmpty())
+                HookCheck.check(listEmpty = applied.isEmpty(), ownModule = module?.own == true)
             } catch (_: Exception) {
                 null
             }
@@ -304,7 +333,9 @@ internal fun MainScreen(packageManager: PackageManager, icons: AppIcons, version
             NoModuleScreen(
                 pendingReboot = s.pendingReboot,
                 innerPadding = padding,
-                onDownload = { context.openUri(MODULE_RELEASES) },
+                installing = installingModule,
+                onInstall = ::installModule,
+                onOpenReleases = { context.openUri(MODULE_RELEASES) },
                 onReboot = { confirmReboot = true },
                 onRetry = { reloadKey++ },
             )

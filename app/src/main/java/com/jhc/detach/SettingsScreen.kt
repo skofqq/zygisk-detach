@@ -59,7 +59,7 @@ import kotlinx.coroutines.withContext
 /** Where this app is published; Obtainium tracks its GitHub releases. */
 private const val REPO_URL = "https://github.com/skofqq/zygisk-detach"
 private const val OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium/releases/latest"
-private const val MODULE_REPO_URL = "https://github.com/j-hc/zygisk-detach"
+private const val MODULE_REPO_URL = "https://github.com/skofqq/zygisk-detach/tree/main/module"
 private const val ORIGINAL_URL = "https://github.com/j-hc/zygisk-detach-app"
 
 private class SettingsItem(

@@ -1,6 +1,6 @@
 ## Zygisk Detach
 
-Material 3 Expressive app for the [zygisk-detach](https://github.com/j-hc/zygisk-detach) Magisk module: pick the apps that Play Store should stop updating.
+Material 3 Expressive app and Magisk / KernelSU / APatch module: pick the apps that Play Store should stop updating. The module is in [module/](module), based on [j-hc/zygisk-detach](https://github.com/j-hc/zygisk-detach); the app works with the original too.
 
 Based on [j-hc/zygisk-detach-app](https://github.com/j-hc/zygisk-detach-app) by j-hc (Apache-2.0); modified by skofqq.
 
@@ -50,7 +50,7 @@ Store logos in `app/src/main/res/drawable/store_*.xml` are glyphs from [Simple I
 
 ### Download
 
-Get the APK from [Releases](../../releases). Requires root and the zygisk-detach module.
+Get the APK from [Releases](../../releases). Requires root and Zygisk. The app installs the module itself; it is also in the releases named `module-v…`.
 
 ### Signing
 

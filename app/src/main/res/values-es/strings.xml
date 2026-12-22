@@ -74,7 +74,6 @@
     <string name="module_action_keep">Conservar módulo</string>
     <string name="module_action_releases">Abrir versiones</string>
     <string name="module_action_later">Más tarde</string>
-    <string name="module_action_download">Descargar módulo</string>
     <string name="module_action_retry">Comprobar de nuevo</string>
     <string name="module_reboot_confirm_title">¿Reiniciar ahora?</string>
     <string name="module_reboot_confirm_text">El dispositivo se reiniciará enseguida. Guarda antes lo que tengas abierto en otras apps.</string>
@@ -116,7 +115,7 @@
     <string name="settings_releases_summary">Cambios y descargas de APK</string>
     <string name="settings_source_summary">skofqq/zygisk-detach en GitHub</string>
     <string name="settings_module">Módulo zygisk-detach</string>
-    <string name="settings_module_summary">De j-hc: oculta las apps desvinculadas a Play Store</string>
+    <string name="settings_module_summary">Oculta a Play Store las aplicaciones desvinculadas. Basado en zygisk-detach de j-hc</string>
     <string name="settings_original">App original</string>
     <string name="settings_original_summary">j-hc/zygisk-detach-app, en la que se basa esta app</string>
     <string name="settings_license">Licencia Apache 2.0. Basada en zygisk-detach-app de j-hc.</string>

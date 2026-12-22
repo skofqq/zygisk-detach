@@ -10,6 +10,10 @@ private const val VENDING = "com.android.vending"
  * "Loaded com.android.vending" under the zygisk-detach tag from inside every Play Store process it
  * patched, and "ERROR ..." when a step failed. Those lines carry the pid of the process, so they are
  * matched against the Play Store processes that are running now.
+ *
+ * "Loaded" only means that the hook was placed: some Zygisk versions take it back right after. Our own
+ * module therefore also says "Active" once a call has gone through the hook, and keeps the last word
+ * of every process in /data/adb/zygisk-detach/status, where it outlives the log.
  */
 sealed interface HookState {
     /** The current Play Store process logged that the hook is in place. */
@@ -26,7 +30,7 @@ sealed interface HookState {
 }
 
 object HookCheck {
-    fun check(listEmpty: Boolean): HookState {
+    fun check(listEmpty: Boolean, ownModule: Boolean): HookState {
         if (listEmpty) return HookState.ListEmpty
         // one root call: Play Store processes with their start time, the boot time, the module's log
         // lines and the time of the oldest line still in the log buffer
@@ -40,14 +44,17 @@ object HookCheck {
                 echo "proc:${'$'}pid:${'$'}(cut -d' ' -f22 /proc/${'$'}pid/stat 2>/dev/null)";;
               esac
             done
+            for f in /data/adb/zygisk-detach/status/*; do
+              [ -f "${'$'}f" ] && echo "status:${'$'}(tr '\n' ';' < "${'$'}f")"
+            done
             logcat -d -b main -v epoch -s zygisk-detach 2>/dev/null | sed 's/^/log:/'
             logcat -d -b main -v epoch 2>/dev/null | head -n 3 | sed 's/^/first:/'
         """.trimIndent()
         val lines = Shell.cmd(script).exec().out
-        return parse(lines)
+        return parse(lines, ownModule)
     }
 
-    internal fun parse(lines: List<String>): HookState {
+    internal fun parse(lines: List<String>, ownModule: Boolean): HookState {
         val ticks = lines.firstOrNull { it.startsWith("tck:") }?.substringAfter(':')?.trim()?.toLongOrNull() ?: 100L
         val btime = lines.firstOrNull { it.startsWith("btime:") }?.substringAfter(':')?.trim()?.toLongOrNull()
         // pid -> start time in seconds since the epoch
@@ -59,12 +66,27 @@ object HookCheck {
         }.toMap()
         if (procs.isEmpty()) return HookState.StoreNotRunning
 
+        // reports of the processes that run now; the time tells a pid that was used again apart
+        val reports = lines.filter { it.startsWith("status:") }.map { line ->
+            line.removePrefix("status:").split(';').associate { it.substringBefore('=') to it.substringAfter('=', "") }
+        }.filter { report ->
+            val pid = report["pid"]?.toIntOrNull()
+            val time = report["time"]?.toLongOrNull()
+            pid in procs && time != null && time >= (procs[pid] ?: 0L) - 2
+        }
+        reports.firstOrNull { it["state"] == "failed" }?.let { return HookState.Failed(it["error"].orEmpty()) }
+        if (reports.any { it["state"] == "active" }) return HookState.Working
+
         val logs = lines.filter { it.startsWith("log:") }.mapNotNull { parseLogLine(it.removePrefix("log:")) }
         val ours = logs.filter { it.pid in procs }
-        ours.lastOrNull { it.message.contains("Loaded $VENDING") }?.let { return HookState.Working }
+        val proof = if (ownModule) "Active in Play Store" else "Loaded $VENDING"
+        ours.lastOrNull { it.message.contains(proof) }?.let { return HookState.Working }
         ours.lastOrNull { it.message.contains("ERROR") }?.let {
             return HookState.Failed(it.message.substringAfter("] ").trim())
         }
+
+        // placed, but nothing has gone through it yet
+        if (ownModule && (reports.isNotEmpty() || ours.any { it.message.contains("Loaded") })) return HookState.Unknown
 
         // nothing from the running Play Store: either the hook never ran, or the line already left
         // the log buffer. The oldest kept line tells which.
