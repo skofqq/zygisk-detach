@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="tab_home">Галоўная</string>
+    <string name="tab_apps">Праграмы</string>
+    <string name="action_filter">Фільтры</string>
+    <string name="action_apply">Прымяніць змены</string>
+    <string name="apps_summary">Усяго: %1$d • адвязана: %2$d</string>
+    <string name="home_subtitle">Стан модуля і апошнія змены</string>
+    <string name="home_status">Стан модуля</string>
+    <string name="home_status_checking">Праверка…</string>
+    <string name="home_status_working">Працуе</string>
+    <string name="home_status_active">Актыўны</string>
+    <string name="home_status_broken">Не працуе</string>
+    <string name="home_module">Модуль</string>
+    <string name="home_hook">Хук</string>
+    <string name="home_hook_ok">ОК</string>
+    <string name="home_hook_error">Памылка</string>
+    <string name="home_check">Праверыць</string>
+    <string name="home_restart_store">Перазапусціць Play</string>
+    <string name="home_detached_hint">Play Store іх не абнаўляе</string>
+    <string name="home_exposed_hint">Яшчэ не адвязаныя</string>
+    <string name="home_recent">Апошнія змены</string>
+    <string name="settings_subtitle">Параметры праграмы</string>
+    <string name="settings_language">Мова</string>
+    <string name="language_system">Сістэмная</string>
+    <string name="settings_scale">Маштаб інтэрфейсу</string>
+    <string name="settings_appearance_hint">Тэма, мова, маштаб і шкло</string>
+    <string name="auto_group_hint">Новыя праграмы не з Play Store</string>
+    <string name="backup_group_hint">Экспарт, імпарт і гісторыя</string>
+    <string name="settings_updates_hint">Новыя версіі праграмы</string>
+    <string name="settings_about_hint">Рэлізы, зыходны код і модуль</string>
+</resources>

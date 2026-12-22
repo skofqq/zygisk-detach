@@ -19,6 +19,10 @@ enum class ThemeMode(@StringRes val label: Int, val nightMode: Int) {
     DARK(R.string.theme_dark, UiModeManager.MODE_NIGHT_YES),
 }
 
+/** What the interface scale can be set to, in percent and in steps of [UI_SCALE_STEP]. */
+val UI_SCALES = 80..120
+const val UI_SCALE_STEP = 5
+
 /** Appearance settings, persisted in SharedPreferences and observed by Compose. */
 object AppTheme {
     val supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -34,6 +38,10 @@ object AppTheme {
     var liquidGlass by mutableStateOf(false)
         private set
 
+    /** Size of the whole interface in percent of the system's. */
+    var uiScale by mutableStateOf(100)
+        private set
+
     fun init(context: Context) {
         if (::prefs.isInitialized) return
         prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -42,6 +50,7 @@ object AppTheme {
             ?: ThemeMode.SYSTEM
         dynamicColor = prefs.getBoolean("dynamic_color", true)
         liquidGlass = prefs.getBoolean("liquid_glass", false)
+        uiScale = prefs.getInt("ui_scale", 100).coerceIn(UI_SCALES)
     }
 
     fun updateMode(value: ThemeMode) {
@@ -61,6 +70,11 @@ object AppTheme {
     fun updateLiquidGlass(value: Boolean) {
         liquidGlass = value
         prefs.edit().putBoolean("liquid_glass", value).apply()
+    }
+
+    fun updateUiScale(value: Int) {
+        uiScale = value.coerceIn(UI_SCALES)
+        prefs.edit().putInt("ui_scale", uiScale).apply()
     }
 
     @Composable

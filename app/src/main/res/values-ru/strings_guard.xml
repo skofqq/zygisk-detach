@@ -42,7 +42,6 @@
     <string name="auto_detach_summary">Приложения, которые с этого момента ставятся не из Play Store, отвязываются сами, с уведомлением</string>
     <string name="trusted_stores">Магазины-исключения</string>
     <string name="trusted_stores_summary">Приложения из этих магазинов не отвязываются автоматически</string>
-    <string name="trusted_stores_text">Приложения, установленные отмеченными магазинами, не отвязываются автоматически.</string>
     <string name="trusted_stores_on_device">На устройстве</string>
     <string name="trusted_stores_other">Другие магазины</string>
     <string name="auto_detach_channel">Автоматическая отвязка</string>

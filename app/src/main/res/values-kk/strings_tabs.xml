@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="tab_home">Басты бет</string>
+    <string name="tab_apps">Қолданбалар</string>
+    <string name="action_filter">Сүзгілер</string>
+    <string name="action_apply">Өзгерістерді қолдану</string>
+    <string name="apps_summary">Барлығы: %1$d • ажыратылған: %2$d</string>
+    <string name="home_subtitle">Модуль күйі және соңғы өзгерістер</string>
+    <string name="home_status">Модуль күйі</string>
+    <string name="home_status_checking">Тексеру…</string>
+    <string name="home_status_working">Жұмыс істейді</string>
+    <string name="home_status_active">Белсенді</string>
+    <string name="home_status_broken">Жұмыс істемейді</string>
+    <string name="home_module">Модуль</string>
+    <string name="home_hook">Хук</string>
+    <string name="home_hook_ok">ОК</string>
+    <string name="home_hook_error">Қате</string>
+    <string name="home_check">Тексеру</string>
+    <string name="home_restart_store">Play-ді қайта қосу</string>
+    <string name="home_detached_hint">Play Store оларды жаңартпайды</string>
+    <string name="home_exposed_hint">Әлі ажыратылмаған</string>
+    <string name="home_recent">Соңғы өзгерістер</string>
+    <string name="settings_subtitle">Қолданба параметрлері</string>
+    <string name="settings_language">Тіл</string>
+    <string name="language_system">Жүйелік</string>
+    <string name="settings_scale">Интерфейс масштабы</string>
+    <string name="settings_appearance_hint">Тақырып, тіл, масштаб және шыны</string>
+    <string name="auto_group_hint">Play Store-дан тыс жаңа қолданбалар</string>
+    <string name="backup_group_hint">Экспорт, импорт және тарих</string>
+    <string name="settings_updates_hint">Қолданбаның жаңа нұсқалары</string>
+    <string name="settings_about_hint">Шығарылымдар, бастапқы код және модуль</string>
+</resources>

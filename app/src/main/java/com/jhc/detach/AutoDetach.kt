@@ -210,7 +210,7 @@ class AutoDetachJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         thread {
             try {
-                AutoDetach.notify(applicationContext, AutoDetach.run(applicationContext))
+                AutoDetach.notify(applicationContext.withAppLanguage(), AutoDetach.run(applicationContext))
             } catch (_: Exception) {
             }
             jobFinished(params, false)

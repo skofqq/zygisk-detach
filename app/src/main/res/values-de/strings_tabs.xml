@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="tab_home">Start</string>
+    <string name="tab_apps">Apps</string>
+    <string name="action_filter">Filter</string>
+    <string name="action_apply">Änderungen anwenden</string>
+    <string name="apps_summary">Gesamt: %1$d • getrennt: %2$d</string>
+    <string name="home_subtitle">Modulstatus und letzte Änderungen</string>
+    <string name="home_status">Modulstatus</string>
+    <string name="home_status_checking">Prüfung…</string>
+    <string name="home_status_working">Läuft</string>
+    <string name="home_status_active">Aktiv</string>
+    <string name="home_status_broken">Läuft nicht</string>
+    <string name="home_module">Modul</string>
+    <string name="home_hook">Hook</string>
+    <string name="home_hook_ok">OK</string>
+    <string name="home_hook_error">Fehler</string>
+    <string name="home_check">Prüfen</string>
+    <string name="home_restart_store">Play Store neu starten</string>
+    <string name="home_detached_hint">Play Store aktualisiert sie nicht</string>
+    <string name="home_exposed_hint">Noch nicht getrennt</string>
+    <string name="home_recent">Letzte Änderungen</string>
+    <string name="settings_subtitle">App-Einstellungen</string>
+    <string name="settings_language">Sprache</string>
+    <string name="language_system">System</string>
+    <string name="settings_scale">Größe der Oberfläche</string>
+    <string name="settings_appearance_hint">Design, Sprache, Größe und Glas</string>
+    <string name="auto_group_hint">Neue Apps, die nicht aus dem Play Store sind</string>
+    <string name="backup_group_hint">Export, Import und Verlauf</string>
+    <string name="settings_updates_hint">Neue Versionen der App</string>
+    <string name="settings_about_hint">Releases, Quellcode und Modul</string>
+</resources>

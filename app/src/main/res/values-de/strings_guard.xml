@@ -38,7 +38,6 @@
     <string name="auto_detach_summary">Apps, die ab jetzt nicht aus dem Play Store installiert werden, werden von selbst getrennt, mit Benachrichtigung</string>
     <string name="trusted_stores">Ausgenommene Stores</string>
     <string name="trusted_stores_summary">Apps aus diesen Stores werden nicht automatisch getrennt</string>
-    <string name="trusted_stores_text">Apps, die von den markierten Stores installiert wurden, werden nicht automatisch getrennt.</string>
     <string name="trusted_stores_on_device">Auf diesem Gerät</string>
     <string name="trusted_stores_other">Andere Stores</string>
     <string name="auto_detach_channel">Automatisches Trennen</string>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by skofqq in 2026. Part of a modified version of j-hc/zygisk-detach-app (Apache-2.0). -->
+<resources>
+    <string name="tab_home">Home</string>
+    <string name="tab_apps">Apps</string>
+    <string name="action_filter">Filters</string>
+    <string name="action_apply">Apply changes</string>
+    <string name="apps_summary">%1$d total • %2$d detached</string>
+    <string name="home_subtitle">Module status and latest changes</string>
+    <string name="home_status">Module status</string>
+    <string name="home_status_checking">Checking…</string>
+    <string name="home_status_working">Working</string>
+    <string name="home_status_active">Active</string>
+    <string name="home_status_broken">Not working</string>
+    <string name="home_module">Module</string>
+    <string name="home_hook">Hook</string>
+    <string name="home_hook_ok">OK</string>
+    <string name="home_hook_error">Error</string>
+    <string name="home_check">Check</string>
+    <string name="home_restart_store">Restart Play Store</string>
+    <string name="home_detached_hint">Play Store doesn\'t update them</string>
+    <string name="home_exposed_hint">Not detached yet</string>
+    <string name="home_recent">Latest changes</string>
+    <string name="settings_subtitle">App preferences</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">System</string>
+    <string name="settings_scale">Interface scale</string>
+    <string name="settings_appearance_hint">Theme, language, scale and glass</string>
+    <string name="auto_group_hint">New apps from outside Play Store</string>
+    <string name="backup_group_hint">Export, import and history</string>
+    <string name="settings_updates_hint">New versions of the app</string>
+    <string name="settings_about_hint">Releases, source code and module</string>
+</resources>

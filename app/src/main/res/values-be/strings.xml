@@ -3,10 +3,7 @@
     <string name="section_all">Усе</string>
     <string name="section_user">Мае</string>
     <string name="section_system">Сістэмныя</string>
-    <string name="filter_detached">Адвязаныя</string>
     <string name="filter_not_detached">Не адвязаныя</string>
-    <string name="filter_updated_system">Абноўленыя сістэмныя</string>
-    <string name="filter_not_installed">Не ўсталяваныя</string>
     <string name="error_no_root">Патрэбны root-доступ</string>
     <string name="error_no_module">Модуль zygisk-detach не ўсталяваны</string>
     <string name="not_installed">не ўсталявана · %1$s</string>
@@ -15,7 +12,6 @@
     <string name="action_reload">Абнавіць</string>
     <string name="search_hint">Пошук праграм</string>
     <string name="subtitle_hint">Адвяжыце праграмы ад абнаўленняў Play Store</string>
-    <string name="subtitle_detached">Адвязана ад Play Store: %1$d</string>
     <string name="snackbar_error">Памылка: %1$s</string>
     <string name="snackbar_emptied">Спіс адвязкі ачышчаны</string>
     <string name="snackbar_detached">Адвязана праграм: %1$d</string>
@@ -30,7 +26,6 @@
     <string name="obtainium_missing">Obtainium не ўсталяваны, адкрываю старонку загрузкі</string>
     <string name="settings_releases">Рэлізы на GitHub</string>
     <string name="settings_about">Пра праграму</string>
-    <string name="settings_version">Версія</string>
     <string name="settings_source">Зыходны код</string>
     <string name="settings_appearance">Афармленне</string>
     <string name="settings_theme">Тэма</string>
@@ -48,8 +43,6 @@
     <string name="update_installing">Усталёўваю %1$s, праграма перазапусціцца</string>
     <string name="update_failed">Памылка абнаўлення: %1$s</string>
     <string name="update_signature">Гэта копія падпісана іншым ключом. Націсніце, каб адкрыць рэліз, і пераўсталюйце праграму ўручную</string>
-    <string name="update_whats_new">Што новага ў %1$s</string>
-    <string name="update_no_notes">Для гэтай версіі няма спісу змен</string>
     <string name="update_install">Усталяваць</string>
     <string name="update_later">Пазней</string>
     <string name="filter_work_profile">Працоўны профіль</string>
@@ -85,8 +78,6 @@
     <string name="module_action_retry">Праверыць зноў</string>
     <string name="module_reboot_confirm_title">Перазагрузіць зараз?</string>
     <string name="module_reboot_confirm_text">Прылада адразу перазагрузіцца. Захавайце тое, што адкрыта ў іншых праграмах.</string>
-    <string name="action_search">Пошук</string>
-    <string name="action_close_search">Закрыць пошук</string>
     <string name="action_more">Яшчэ</string>
     <string name="action_edit">Змяніць</string>
     <string name="action_delete">Выдаліць</string>
@@ -122,14 +113,6 @@
     <string name="preset_category_region">Па краінах</string>
     <string name="preset_china">Кітай</string>
     <string name="preset_china_desc">Кітайскія версіі WeChat, QQ, Alipay, Bilibili і Douyin, каб Play Store не замяніў іх міжнароднымі</string>
-    <string name="settings_version_line">Версія %1$s</string>
-    <string name="settings_module_checking">Праверка модуля…</string>
-    <string name="settings_module_missing">Модуль не ўсталяваны</string>
-    <string name="settings_module_reboot">Модуль: патрэбна перазагрузка</string>
-    <string name="settings_module_off">Модуль %1$s не працуе</string>
-    <string name="settings_module_active">Модуль %1$s актыўны</string>
-    <string name="update_check_short">Праверыць абнаўленні</string>
-    <string name="update_install_short">Абнавіць</string>
     <string name="settings_releases_summary">Спіс зменаў і APK</string>
     <string name="settings_source_summary">skofqq/zygisk-detach на GitHub</string>
     <string name="settings_module">Модуль zygisk-detach</string>
